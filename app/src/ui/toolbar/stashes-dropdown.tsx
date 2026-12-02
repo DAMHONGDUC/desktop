@@ -1,4 +1,5 @@
 import * as React from 'react'
+import classNames from 'classnames'
 import { Dispatcher } from '../dispatcher'
 import * as octicons from '../octicons/octicons.generated'
 import { Repository } from '../../models/repository'
@@ -18,6 +19,11 @@ interface IStashesDropdownProps {
   readonly hasChanges: boolean
   /** The button's width, resizable like the other toolbar buttons. */
   readonly width: IConstrainedValue
+  /**
+   * Whether the button is the toolbar's last and fills what's left, as it
+   * is when there's no Submodules button after it.
+   */
+  readonly fillToolbar: boolean
   readonly enableFocusTrap: boolean
 }
 
@@ -165,6 +171,29 @@ export class StashesDropdown extends React.Component<
     const title =
       count === 0 ? 'None' : `${count} ${count === 1 ? 'stash' : 'stashes'}`
 
+    const dropdown = (
+      <ToolbarDropdown
+        className={classNames('stashes-button', {
+          fill: this.props.fillToolbar,
+        })}
+        buttonClassName="stashes-toolbar-button"
+        icon={octicons.archive}
+        title={title}
+        description="Stashes"
+        tooltip="Manage stashes"
+        dropdownState={this.state.dropdownState}
+        onDropdownStateChanged={this.onDropdownStateChanged}
+        dropdownContentRenderer={this.renderFoldout}
+        enableFocusTrap={this.props.enableFocusTrap}
+        foldoutStyleOverrides={foldoutStyleOverrides}
+      />
+    )
+
+    // Filling the toolbar, its width follows the window, not a drag.
+    if (this.props.fillToolbar) {
+      return dropdown
+    }
+
     const { width } = this.props
     return (
       <Resizable
@@ -175,19 +204,7 @@ export class StashesDropdown extends React.Component<
         minimumWidth={width.min}
         description="Stashes button"
       >
-        <ToolbarDropdown
-          className="stashes-button"
-          buttonClassName="stashes-toolbar-button"
-          icon={octicons.archive}
-          title={title}
-          description="Stashes"
-          tooltip="Manage stashes"
-          dropdownState={this.state.dropdownState}
-          onDropdownStateChanged={this.onDropdownStateChanged}
-          dropdownContentRenderer={this.renderFoldout}
-          enableFocusTrap={this.props.enableFocusTrap}
-          foldoutStyleOverrides={foldoutStyleOverrides}
-        />
+        {dropdown}
       </Resizable>
     )
   }

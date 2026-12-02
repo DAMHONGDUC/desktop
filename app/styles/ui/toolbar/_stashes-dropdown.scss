@@ -3,6 +3,14 @@
   // Fills its Resizable, sized in AppStore.updateResizableConstraints.
   width: 100%;
 
+  // With no Submodules button after it, it fills what the toolbar has
+  // left, and gives it up first (the title ellipsized) as the window narrows.
+  &.fill {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+  }
+
   .toolbar-button.stashes-toolbar-button {
     width: 100%;
 

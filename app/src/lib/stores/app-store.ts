@@ -1437,6 +1437,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       worktreeDropdownWidth: this.worktreeDropdownWidth,
       pushPullButtonWidth: this.pushPullButtonWidth,
       stashesButtonWidth: this.stashesButtonWidth,
+      isSubmodulesButtonShown: this.showSubmodulesButton,
       commitSummaryWidth: this.commitSummaryWidth,
       stashedFilesWidth: this.stashedFilesWidth,
       pullRequestFilesListWidth: this.pullRequestFileListWidth,

@@ -222,6 +222,9 @@ export interface IAppState {
   /** The width of the resizable Stashes button in the toolbar. */
   readonly stashesButtonWidth: IConstrainedValue
 
+  /** Whether the toolbar shows the Submodules button. */
+  readonly isSubmodulesButtonShown: boolean
+
   /**
    * Used to highlight access keys throughout the app when the
    * Alt key is pressed. Only applicable on non-macOS platforms.
