@@ -105,7 +105,6 @@ import { Banner, BannerType } from '../../models/banner'
 
 import { ApplicationTheme } from '../lib/application-theme'
 import { installCLI } from '../lib/install-cli'
-import { windowSizeSettled } from '../../lib/window-size-settled'
 import {
   executeMenuItem,
   moveToApplicationsFolder,
@@ -1262,9 +1261,8 @@ export class Dispatcher {
    * toolbar's buttons afresh for its new width.
    */
   public async resetToolbarLayout(): Promise<void> {
-    await fitWindowToScreen()
-    await windowSizeSettled()
-    return this.appStore._resetToolbarLayout()
+    const contentWidth = await fitWindowToScreen()
+    return this.appStore._layoutForFittedWindow(contentWidth)
   }
 
   /**

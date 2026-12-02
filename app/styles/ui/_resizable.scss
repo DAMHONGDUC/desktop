@@ -21,3 +21,19 @@
     border: none;
   }
 }
+
+// While the layout is reset, the sidebar and toolbar widths glide to their
+// new values instead of jumping (body.animating-layout, set by the store).
+body.animating-layout {
+  .resizable-component,
+  #desktop-app-toolbar .toolbar-dropdown {
+    transition: width 320ms var(--easing-ease-out-quint), max-width 320ms var(--easing-ease-out-quint), min-width 320ms var(--easing-ease-out-quint);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .resizable-component,
+    #desktop-app-toolbar .toolbar-dropdown {
+      transition: none;
+    }
+  }
+}

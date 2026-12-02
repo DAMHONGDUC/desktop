@@ -549,6 +549,9 @@ const defaultStashesButtonWidth: number = defaultPushPullButtonWidth
 const minimumStashesButtonWidth: number = 110
 const stashesButtonWidthConfigKey: string = 'stashes-button-width'
 /** The icon-only Reset Layout button at the toolbar's end. */
+/** How long toolbar widths take to glide to a reset layout's values. */
+const layoutAnimationMs = 320
+
 const resetToolbarLayoutButtonWidth: number = 40
 /** How wide a reset makes the branch button at most; the rest goes last. */
 const maximumResetBranchDropdownWidth: number = 360
@@ -1156,10 +1159,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     // The window was fitted to the screen it moved to: once its size has
     // settled, lay the toolbar out for its new width.
-    ipcRenderer.on('window-fitted-to-screen', async () => {
-      await windowSizeSettled()
-      this._resetToolbarLayout()
-    })
+    ipcRenderer.on('window-fitted-to-screen', (_, contentWidth: number) =>
+      this._layoutForFittedWindow(contentWidth)
+    )
   }
 
   private wireupStoreEventHandlers() {
@@ -7719,9 +7721,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
    * Submodules sharing the rest equally. The widths are saved, as a drag
    * would save them.
    */
-  public _resetToolbarLayout(): Promise<void> {
+  public _resetToolbarLayout(total = window.innerWidth): Promise<void> {
     const showWorktree = this.isWorktreeDropdownVisible()
-    const total = window.innerWidth
 
     const sidebar = Math.round(
       Math.min(320, Math.max(defaultSidebarWidth, total * 0.22))
@@ -7773,6 +7774,32 @@ export class AppStore extends TypedBaseStore<IAppState> {
       `[AppStore._resetToolbarLayout] window ${total}: sidebar ${sidebar}, branch ${branch}, shared ${shared}`
     )
     return Promise.resolve()
+  }
+
+  /**
+   * Lay the toolbar out for the width a window being fitted will end at,
+   * right away, so its buttons grow with the window's animation instead of
+   * jumping once it's done; then once more for the width it really has.
+   */
+  public async _layoutForFittedWindow(contentWidth: number) {
+    const target =
+      contentWidth > 0
+        ? contentWidth / this.windowZoomFactor
+        : window.innerWidth
+    // Widths glide to their new values rather than jump (see _resizable.scss).
+    document.body.classList.add('animating-layout')
+    try {
+      await this._resetToolbarLayout(target)
+      await windowSizeSettled()
+      if (Math.abs(window.innerWidth - target) > 1) {
+        await this._resetToolbarLayout()
+      }
+    } finally {
+      window.setTimeout(
+        () => document.body.classList.remove('animating-layout'),
+        layoutAnimationMs + 100
+      )
+    }
   }
 
   public _resetStashesButtonWidth(): Promise<void> {
