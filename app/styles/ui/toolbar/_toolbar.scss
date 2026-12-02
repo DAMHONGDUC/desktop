@@ -46,11 +46,28 @@
       flex-shrink: 0;
     }
     // Back to the parent repository while a submodule is open.
+    // Highlighted in the accent color so the way out of a submodule stands
+    // out from the rest of the toolbar.
     &.submodule-back-button {
       flex-grow: 0;
       flex-shrink: 0;
-      width: 39px;
+      width: 44px;
       border-right: var(--base-border);
+
+      > button {
+        color: var(--toolbar-button-hover-color);
+        background-color: color-mix(in srgb, var(--link-button-color) 45%, transparent);
+        box-shadow: inset 0 -2px 0 var(--link-button-color);
+
+        .octicon {
+          width: 18px;
+          height: 18px;
+        }
+
+        &:hover {
+          background-color: color-mix(in srgb, var(--link-button-color) 65%, transparent);
+        }
+      }
     }
   }
 }
