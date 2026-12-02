@@ -168,6 +168,29 @@ export type ErrorHandler = (
  * The Dispatcher acts as the hub for state. The StateHub if you will. It
  * decouples the consumer of state from where/how it is stored.
  */
+/**
+ * Resolves once the window has stopped resizing: no resize event for a
+ * short while (or none at all, when its size didn't change), so the size
+ * read next is the final one rather than a step on the way.
+ */
+function windowSizeSettled(quietMs = 200, maxMs = 1500) {
+  return new Promise<void>(resolve => {
+    let quiet = window.setTimeout(done, quietMs)
+    const limit = window.setTimeout(done, maxMs)
+    function onResize() {
+      window.clearTimeout(quiet)
+      quiet = window.setTimeout(done, quietMs)
+    }
+    function done() {
+      window.removeEventListener('resize', onResize)
+      window.clearTimeout(quiet)
+      window.clearTimeout(limit)
+      resolve()
+    }
+    window.addEventListener('resize', onResize)
+  })
+}
+
 export class Dispatcher {
   private readonly errorHandlers = new Array<ErrorHandler>()
   public incrementMetric: StatsStore['increment']
@@ -1257,22 +1280,12 @@ export class Dispatcher {
   }
 
   /**
-   * Size the window to two thirds of the screen, centered, then lay out the
+   * Size the window to 75% by 85% of the screen, centered, then lay out the
    * toolbar's buttons afresh for its new width.
    */
   public async resetToolbarLayout(): Promise<void> {
-    const resized = new Promise<void>(resolve => {
-      const done = () => {
-        window.removeEventListener('resize', done)
-        window.clearTimeout(timeout)
-        resolve()
-      }
-      // An unchanged size fires no resize event.
-      const timeout = window.setTimeout(done, 500)
-      window.addEventListener('resize', done)
-    })
     await fitWindowToScreen()
-    await resized
+    await windowSizeSettled()
     return this.appStore._resetToolbarLayout()
   }
 
