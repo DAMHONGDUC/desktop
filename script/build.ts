@@ -74,7 +74,10 @@ const isDevelopmentBuild = getChannel() === 'development'
 const shouldSkipPackaging = process.env.DESKTOP_SKIP_PACKAGE === '1'
 
 const projectRoot = path.join(__dirname, '..')
-const entitlementsSuffix = isDevelopmentBuild ? '-dev' : ''
+// Ad hoc signed builds (all of this fork's, see osxSign below) carry no team
+// ID, so library validation would refuse to load Electron's own frameworks.
+// The dev entitlements disable it.
+const entitlementsSuffix = '-dev'
 const entitlementsPath = `${projectRoot}/script/entitlements${entitlementsSuffix}.plist`
 const extendInfoPath = `${projectRoot}/script/info.plist`
 const outRoot = path.join(projectRoot, 'out')
@@ -233,13 +236,13 @@ async function packageApp() {
         hardenedRuntime: true,
         entitlements: entitlementsPath,
       }),
-      type: isPublishableBuild ? 'distribution' : 'development',
-      // For development, we will use '-' as the identifier so that codesign
-      // will sign the app to run locally. We need to disable 'identity-validation'
-      // or otherwise it will replace '-' with one of the regular codesigning
+      // This fork is never published, so every build, release included, is
+      // signed ad hoc ('-') to run on this machine. 'identity-validation' is
+      // disabled or it would replace '-' with one of the regular codesigning
       // identities in our system.
-      identity: isDevelopmentBuild ? '-' : undefined,
-      identityValidation: !isDevelopmentBuild,
+      type: 'development',
+      identity: '-',
+      identityValidation: false,
     },
     osxNotarize,
     protocols: [
