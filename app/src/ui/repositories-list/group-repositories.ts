@@ -15,10 +15,22 @@ import { assertNever } from '../../lib/fatal-error'
 import { isDotCom } from '../../lib/endpoint-capabilities'
 import { Owner } from '../../models/owner'
 import { IAccountIdentity } from '../../models/account'
+import { ICustomRepositoryGroups } from '../../lib/custom-repository-groups'
 
 export type RepositoryListGroup =
   | {
       kind: 'recent'
+    }
+  | {
+      /** A user-defined group (see lib/custom-repository-groups). */
+      kind: 'custom'
+      name: string
+      /** Position of the group in the user's ordering. */
+      index: number
+    }
+  | {
+      /** Every repository not in a custom group, when not grouping by owner. */
+      kind: 'default'
     }
   | ({
       /** Undefined preserves the old heading; null labels it Unassociated. */
@@ -34,6 +46,11 @@ const getBaseGroupKey = (group: RepositoryListGroup) => {
   switch (kind) {
     case 'recent':
       return `0:recent`
+    case 'custom':
+      // '0a' sorts after '0:' (recent) and before '1:' (dotcom).
+      return `0a:custom:${String(group.index).padStart(6, '0')}`
+    case 'default':
+      return `0b:default`
     case 'dotcom':
       return `1:dotcom:${group.owner.login}`
     case 'enterprise':
@@ -48,7 +65,10 @@ const getBaseGroupKey = (group: RepositoryListGroup) => {
 /** Returns a unique grouping key, comparing account logins case-insensitively. */
 export const getGroupKey = (group: RepositoryListGroup) => {
   const key = getBaseGroupKey(group)
-  return group.kind === 'recent' || group.accountLogin === undefined
+  return group.kind === 'recent' ||
+    group.kind === 'custom' ||
+    group.kind === 'default' ||
+    group.accountLogin === undefined
     ? key
     : `${key}:${JSON.stringify(group.accountLogin?.toLowerCase() ?? null)}`
 }
@@ -122,12 +142,18 @@ function getMultiAccountEndpoints(
   )
 }
 
-/** Group repositories by owner or host, qualifying groups by account when needed. */
+/**
+ * Group repositories by owner or host, qualifying groups by account when
+ * needed. Repositories assigned to a custom group go there instead. With
+ * `groupByOwner` false, every other repository goes into one Default group.
+ */
 export function groupRepositories(
   repositories: ReadonlyArray<Repositoryish>,
   localRepositoryStateLookup: ReadonlyMap<number, ILocalRepositoryState>,
   recentRepositories: ReadonlyArray<number>,
-  accounts: ReadonlyArray<IAccountIdentity> = []
+  accounts: ReadonlyArray<IAccountIdentity> = [],
+  customGroups: ICustomRepositoryGroups = { groups: [], assignments: {} },
+  groupByOwner: boolean = true
 ): ReadonlyArray<IFilterListGroup<IRepositoryListItem, RepositoryListGroup>> {
   const includeRecentGroup = repositories.length > recentRepositoriesThreshold
   const recentSet = includeRecentGroup ? new Set(recentRepositories) : undefined
@@ -150,7 +176,19 @@ export function groupRepositories(
       addToGroup({ kind: 'recent' }, repo)
     }
 
-    addToGroup(getGroupForRepository(repo, multiAccountEndpoints), repo)
+    const customName =
+      repo instanceof Repository ? customGroups.assignments[repo.id] : undefined
+    const customIndex =
+      customName === undefined ? -1 : customGroups.groups.indexOf(customName)
+
+    addToGroup(
+      customName !== undefined && customIndex !== -1
+        ? { kind: 'custom', name: customName, index: customIndex }
+        : groupByOwner
+        ? getGroupForRepository(repo, multiAccountEndpoints)
+        : { kind: 'default' },
+      repo
+    )
   }
 
   return Array.from(groups)
@@ -216,7 +254,10 @@ const toSortedListItems = (
           // group and has a duplicate name in any group, we need to
           // disambiguate it.
           ((groupNames.get(title) ?? 0) > 1 && group.kind === 'enterprise') ||
-          ((allNames.get(title) ?? 0) > 1 && group.kind === 'recent'),
+          ((allNames.get(title) ?? 0) > 1 &&
+            (group.kind === 'recent' ||
+              group.kind === 'custom' ||
+              group.kind === 'default')),
         aheadBehind: repoState?.aheadBehind ?? null,
         changedFilesCount: repoState?.changedFilesCount ?? 0,
       }
