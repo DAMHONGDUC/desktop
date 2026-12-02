@@ -56,6 +56,16 @@
     border-top: var(--base-border);
   }
 
+  // Each group's name, small and muted above its settings.
+  .toolbar-settings-title {
+    padding: 2px calc(var(--spacing-half) + var(--spacing)) 2px;
+    color: var(--text-secondary-color);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
   // A switch: a pill track with a knob that slides right when on.
   .toolbar-settings-switch {
     flex-shrink: 0;

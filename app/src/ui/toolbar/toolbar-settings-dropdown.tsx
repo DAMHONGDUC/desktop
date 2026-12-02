@@ -3,6 +3,14 @@ import { Dispatcher } from '../dispatcher'
 import * as octicons from '../octicons/octicons.generated'
 import { ToolbarDropdown, DropdownState } from './dropdown'
 import { Octicon } from '../octicons'
+import { CommitOptions } from '../../lib/app-state'
+
+/** The open repository's commit options, as the commit area had them. */
+export interface IToolbarCommitOptions extends CommitOptions {
+  readonly pushAfterCommit: boolean
+  /** Whether pushing after a commit can be turned on now. */
+  readonly canPushAfterCommit: boolean
+}
 
 interface IToolbarSettingsDropdownProps {
   readonly dispatcher: Dispatcher
@@ -14,6 +22,10 @@ interface IToolbarSettingsDropdownProps {
   readonly onHideWhitespaceInDiffChanged: (hide: boolean) => void
   /** Whether diffs show side by side rather than unified. */
   readonly showSideBySideDiff: boolean
+  /** The open repository's commit options, or null with none open. */
+  readonly commitOptions: IToolbarCommitOptions | null
+  readonly onPushAfterCommitChanged: (enabled: boolean) => void
+  readonly onCommitOptionsChanged: (options: Partial<CommitOptions>) => void
   /** Whether commits naming an AI tool as co-author are refused. */
   readonly blockAICoAuthorCommits: boolean
   /** Whether the window fits itself to a screen it's moved to. */
@@ -82,6 +94,15 @@ export class ToolbarSettingsDropdown extends React.Component<
   private onShowSideBySideDiffChanged = (sideBySide: boolean) =>
     this.props.dispatcher.onShowSideBySideDiffChanged(sideBySide)
 
+  private onSkipCommitHooksChanged = (skipCommitHooks: boolean) =>
+    this.props.onCommitOptionsChanged({ skipCommitHooks })
+
+  private onSignOffCommitsChanged = (signOffCommits: boolean) =>
+    this.props.onCommitOptionsChanged({ signOffCommits })
+
+  private onAllowEmptyCommitChanged = (allowEmptyCommit: boolean) =>
+    this.props.onCommitOptionsChanged({ allowEmptyCommit })
+
   private onBlockAICoAuthorChanged = (block: boolean) =>
     this.props.dispatcher.setBlockAICoAuthorCommits(block)
 
@@ -94,9 +115,10 @@ export class ToolbarSettingsDropdown extends React.Component<
   }
 
   private renderFoldout = () => {
-    const { hideWhitespaceInDiff } = this.props
+    const { hideWhitespaceInDiff, commitOptions } = this.props
     return (
       <div className="toolbar-settings-foldout">
+        <div className="toolbar-settings-title">Diff</div>
         <SettingSwitch
           label="Split diff"
           checked={this.props.showSideBySideDiff}
@@ -108,17 +130,46 @@ export class ToolbarSettingsDropdown extends React.Component<
           disabled={hideWhitespaceInDiff === null}
           onChange={this.props.onHideWhitespaceInDiffChanged}
         />
+        <div className="toolbar-settings-separator" />
+        <div className="toolbar-settings-title">Commit</div>
+        <SettingSwitch
+          label="Push after committing"
+          checked={commitOptions?.pushAfterCommit === true}
+          disabled={commitOptions?.canPushAfterCommit !== true}
+          onChange={this.props.onPushAfterCommitChanged}
+        />
+        <SettingSwitch
+          label="Bypass commit hooks"
+          checked={commitOptions?.skipCommitHooks === true}
+          disabled={commitOptions === null}
+          onChange={this.onSkipCommitHooksChanged}
+        />
+        <SettingSwitch
+          label="Add Signed-off-by"
+          checked={commitOptions?.signOffCommits === true}
+          disabled={commitOptions === null}
+          onChange={this.onSignOffCommitsChanged}
+        />
+        <SettingSwitch
+          label="Allow empty commit"
+          checked={commitOptions?.allowEmptyCommit === true}
+          disabled={commitOptions === null}
+          onChange={this.onAllowEmptyCommitChanged}
+        />
         <SettingSwitch
           label="Block AI co-authors"
           checked={this.props.blockAICoAuthorCommits}
           onChange={this.onBlockAICoAuthorChanged}
         />
+        <div className="toolbar-settings-separator" />
+        <div className="toolbar-settings-title">Window</div>
         <SettingSwitch
           label="Fit window to each screen"
           checked={this.props.autoFitWindowToScreen}
           onChange={this.onAutoFitChanged}
         />
         <div className="toolbar-settings-separator" />
+        <div className="toolbar-settings-title">Layout</div>
         <button className="toolbar-settings-row" onClick={this.onResetLayout}>
           <span className="toolbar-settings-label">
             {__DARWIN__ ? 'Reset Toolbar Layout' : 'Reset toolbar layout'}

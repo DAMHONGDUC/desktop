@@ -288,6 +288,12 @@ interface ICommitMessageProps {
    */
   readonly showAllowEmptyCommitOption?: boolean
 
+  /**
+   * Whether the commit options live in the toolbar's settings instead. The
+   * gear then shows only in Copilot mode, to add or remove co-authors.
+   */
+  readonly commitOptionsInToolbar?: boolean
+
   /** Callback to set commit options for the given repository */
   readonly onUpdateCommitOptions: (
     repository: Repository,
@@ -1454,6 +1460,10 @@ export class CommitMessage extends React.Component<
   }
 
   private renderCommitOptionsButton() {
+    if (this.props.commitOptionsInToolbar && !this.isCopilotCommitMode) {
+      return null
+    }
+
     const ariaLabel = 'Configure commit options'
 
     return (
@@ -1487,6 +1497,11 @@ export class CommitMessage extends React.Component<
   ) => {
     e.preventDefault()
     if (this.isBusy) {
+      return
+    }
+
+    if (this.props.commitOptionsInToolbar) {
+      showContextualMenu([this.getAddRemoveCoAuthorsMenuItem()])
       return
     }
 

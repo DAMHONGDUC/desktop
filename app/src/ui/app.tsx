@@ -158,7 +158,10 @@ import { findSubmoduleParent } from '../lib/submodule-repositories'
 import { SubmodulesDropdown } from './toolbar/submodules-dropdown'
 import { CreateStashDialog } from './stashing/create-stash-dialog'
 import { StashesDropdown } from './toolbar/stashes-dropdown'
-import { ToolbarSettingsDropdown } from './toolbar/toolbar-settings-dropdown'
+import {
+  ToolbarSettingsDropdown,
+  IToolbarCommitOptions,
+} from './toolbar/toolbar-settings-dropdown'
 import { ThankYou } from './thank-you'
 import {
   getUserContributions,
@@ -3815,6 +3818,39 @@ export class App extends React.Component<IAppProps, IAppState> {
     )
   }
 
+  /** The open repository's commit options, for the toolbar's settings. */
+  private getToolbarCommitOptions(): IToolbarCommitOptions | null {
+    const selection = this.state.selectedState
+    if (selection == null || selection.type !== SelectionType.Repository) {
+      return null
+    }
+    const { repository, state } = selection
+    return {
+      skipCommitHooks: state.skipCommitHooks,
+      signOffCommits: state.signOffCommits,
+      allowEmptyCommit: state.allowEmptyCommit,
+      pushAfterCommit: state.changesState.pushAfterCommit,
+      canPushAfterCommit:
+        state.changesState.conflictState === null &&
+        state.commitToAmend === null &&
+        !repository.isTutorialRepository,
+    }
+  }
+
+  private onToolbarPushAfterCommitChanged = (enabled: boolean) => {
+    const repository = this.getRepository()
+    if (repository instanceof Repository) {
+      this.props.dispatcher.setPushAfterCommit(repository, enabled)
+    }
+  }
+
+  private onToolbarCommitOptionsChanged = (options: Partial<CommitOptions>) => {
+    const repository = this.getRepository()
+    if (repository instanceof Repository) {
+      this.props.dispatcher.updateCommitOptions(repository, options)
+    }
+  }
+
   /** Whether the diff of the tab in view hides whitespace, if a repo is open. */
   private getHideWhitespaceInDiff() {
     const selection = this.state.selectedState
@@ -4208,6 +4244,9 @@ export class App extends React.Component<IAppProps, IAppState> {
           hideWhitespaceInDiff={this.getHideWhitespaceInDiff()}
           onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
           showSideBySideDiff={this.state.showSideBySideDiff}
+          commitOptions={this.getToolbarCommitOptions()}
+          onPushAfterCommitChanged={this.onToolbarPushAfterCommitChanged}
+          onCommitOptionsChanged={this.onToolbarCommitOptionsChanged}
           blockAICoAuthorCommits={this.state.blockAICoAuthorCommits}
           autoFitWindowToScreen={this.state.autoFitWindowToScreen}
           enableFocusTrap={this.state.currentPopup === null}

@@ -1085,6 +1085,7 @@ export class FilterChangesList extends React.Component<
         signOffCommits={this.props.signOffCommits}
         allowEmptyCommit={this.props.allowEmptyCommit}
         showAllowEmptyCommitOption={true}
+        commitOptionsInToolbar={true}
         onUpdateCommitOptions={this.props.onUpdateCommitOptions}
         onCreateCopilotAssistedCommits={
           this.props.onCreateCopilotAssistedCommits
