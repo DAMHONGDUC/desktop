@@ -149,8 +149,11 @@ interface ISectionFilterListProps<T extends IFilterListItem, GroupIdentifier> {
   /** Any props which should cause a re-render if they change. */
   readonly invalidationProps: any
 
-  /** Pixels from the top to scroll the list to when it's first shown. */
-  readonly setScrollTop?: number
+  /**
+   * Pixels from the top to scroll the list to when it's first shown; it
+   * scrolls freely from there.
+   */
+  readonly initialScrollTop?: number
 
   /** Called as the list scrolls. */
   readonly onScroll?: (scrollTop: number, clientHeight: number) => void
@@ -416,7 +419,7 @@ export class SectionFilterList<
           onRowKeyDown={this.onRowKeyDown}
           onRowContextMenu={this.onRowContextMenu}
           canSelectRow={this.canSelectRow}
-          setScrollTop={this.props.setScrollTop}
+          initialScrollTop={this.props.initialScrollTop}
           onScroll={this.props.onScroll}
           invalidationProps={{
             ...this.props,

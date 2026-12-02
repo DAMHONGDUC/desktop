@@ -335,6 +335,12 @@ interface ISectionListProps {
    */
   readonly setScrollTop?: number
 
+  /**
+   * Pixels from the top to scroll to once, when the list is first laid
+   * out. Unlike setScrollTop it doesn't hold the list there afterwards.
+   */
+  readonly initialScrollTop?: number
+
   /** The aria-label attribute for the section list component. */
   readonly getSectionAriaLabel?: (section: number) => string | undefined
 
@@ -440,6 +446,7 @@ export class SectionList extends React.Component<
 
   private list: HTMLDivElement | null = null
   private rootGrid: Grid | null = null
+  private initialScrollApplied = false
   private grids = new Map<number, Grid>()
   private readonly resizeObserver: ResizeObserver | null = null
   private updateSizeTimeoutId: NodeJS.Immediate | null = null
@@ -1340,6 +1347,16 @@ export class SectionList extends React.Component<
 
   private onRootGridRef = (ref: Grid | null) => {
     this.rootGrid = ref
+
+    const { initialScrollTop } = this.props
+    if (
+      ref !== null &&
+      !this.initialScrollApplied &&
+      initialScrollTop !== undefined
+    ) {
+      this.initialScrollApplied = true
+      ref.scrollToPosition({ scrollLeft: 0, scrollTop: initialScrollTop })
+    }
   }
 
   private getOnGridRef = (section: number) => {

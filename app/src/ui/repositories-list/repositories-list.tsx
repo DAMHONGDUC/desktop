@@ -840,7 +840,7 @@ export class RepositoriesList extends React.Component<
           getGroupAriaLabel={this.getGroupAriaLabelGetter(shownGroups)}
           getItemAriaLabel={this.getItemAriaLabel}
           onSelectionChanged={this.onSelectionChanged}
-          setScrollTop={this.initialScrollTop}
+          initialScrollTop={this.initialScrollTop}
           onScroll={this.onListScroll}
         />
       </div>
