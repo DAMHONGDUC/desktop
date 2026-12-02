@@ -154,7 +154,7 @@ export function shouldMakeDelta() {
  * Path to the directory containing all icon assets for the current release channel.
  */
 export function getIconDirectory() {
-  // Release builds of this fork use their own teal icon (logos/custom) so it
+  // Release builds of this fork use their own amber icon (logos/custom) so it
   // can't be mistaken for the official app's purple one.
   const devOrCustom = getChannel() === 'development' ? 'dev' : 'custom'
   return join(projectRoot, 'app', 'static', 'logos', devOrCustom)
