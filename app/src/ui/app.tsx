@@ -4151,6 +4151,7 @@ export class App extends React.Component<IAppProps, IAppState> {
           // component to reset the scroll positions.
           key={selectedState.repository.hash}
           repository={selectedState.repository}
+          repositories={this.state.repositories}
           state={selectedState.state}
           dispatcher={this.props.dispatcher}
           emoji={state.emoji}

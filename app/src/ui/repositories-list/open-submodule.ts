@@ -52,7 +52,7 @@ export async function getSubmodulePaths(
  * Switch to a submodule of `parent`, as Fork does: the submodule is tracked
  * by the app but kept out of the repository list, and the toolbar offers a
  * way back to the parent. A repository the user had already added on its own
- * stays in the list.
+ * stays in the list. `submodulePath` is relative to `parent`, or absolute.
  */
 export async function openSubmodule(
   dispatcher: Dispatcher,

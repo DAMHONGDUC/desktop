@@ -39,10 +39,14 @@ import { PopupType } from '../models/popup'
 import { isAssistedCommitRepositoryLocked } from '../models/assisted-commit-run'
 import { isRepositoryAffectedByAssistedCommit } from '../lib/git/repository-operation'
 import { CommitIdentityMode } from '../lib/managed-commit-identity'
+import { openSubmodule } from './repositories-list/open-submodule'
+import { Repositoryish } from './repositories-list/group-repositories'
 
 interface IRepositoryViewProps {
   readonly commitIdentityMode?: CommitIdentityMode
   readonly repository: Repository
+  /** Every repository in the app, to open a submodule as in Fork. */
+  readonly repositories?: ReadonlyArray<Repositoryish>
   readonly state: IRepositoryState
   readonly dispatcher: Dispatcher
   readonly emoji: Map<string, Emoji>
@@ -647,7 +651,8 @@ export class RepositoryView extends React.Component<
 
   private onOpenSubmodule = (fullPath: string) => {
     this.props.dispatcher.incrementMetric('openSubmoduleFromDiffCount')
-    this.props.dispatcher.openOrAddRepository(fullPath)
+    const { dispatcher, repository, repositories = [] } = this.props
+    openSubmodule(dispatcher, repository, fullPath, repositories)
   }
 
   private onChangeImageDiffType = (imageDiffType: ImageDiffType) => {
