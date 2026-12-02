@@ -96,11 +96,13 @@
     background: linear-gradient(var(--group-divider-color), var(--group-divider-color)) 0 6px / 100% 1px no-repeat;
   }
 
-  // The same divider under the filter and Add row, above the first group,
-  // 8px from each (6px margin plus the first row's 2px).
+  // The filter and Add row sits between two dividers: one under the
+  // Current Repository button and one above the first group, each 8px from
+  // the row's controls (below, 6px margin plus the first row's 2px).
   .filter-list .filter-field-row {
     margin: 0 0 6px;
-    padding: var(--spacing) var(--spacing) 8px;
+    padding: 8px var(--spacing);
+    border-top: 1px solid var(--group-divider-color);
     border-bottom: 1px solid var(--group-divider-color);
   }
 
