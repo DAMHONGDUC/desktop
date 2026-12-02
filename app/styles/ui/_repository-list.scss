@@ -92,6 +92,7 @@
   .custom-group-header,
   .default-group-header {
     color: var(--text-color);
+    font-size: 13px;
     font-weight: var(--font-weight-semibold);
     padding-left: calc(var(--spacing) + 2px);
     background: linear-gradient(90deg, color-mix(in srgb, var(--group-accent) 22%, transparent), color-mix(in srgb, var(--group-accent) 6%, transparent));
