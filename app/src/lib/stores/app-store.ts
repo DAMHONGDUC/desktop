@@ -539,6 +539,8 @@ const defaultPushPullButtonWidth: number = 230
 const pushPullButtonWidthConfigKey: string = 'push-pull-button-width'
 
 const defaultSubmodulesButtonWidth: number = 230
+/** The Stashes button's fixed width (see _stashes-dropdown.scss). */
+const stashesButtonWidth: number = 150
 const submodulesButtonWidthConfigKey: string = 'submodules-button-width'
 
 const askToMoveToApplicationsFolderDefault: boolean = true
@@ -2995,7 +2997,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
       defaultPushPullButtonWidth +
       defaultBranchDropdownWidth +
       (showWorktreeDropdown ? defaultWorktreeDropdownWidth : 0) +
-      submodulesReserve
+      submodulesReserve +
+      stashesButtonWidth
     const numButtons =
       2 + (showWorktreeDropdown ? 1 : 0) + (this.showSubmodulesButton ? 1 : 0)
 
@@ -3033,6 +3036,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     this.commitSummaryWidth = constrain(this.commitSummaryWidth, 100, filesMax)
     this.stashedFilesWidth = constrain(this.stashedFilesWidth, 100, filesMax)
+
+    // The Stashes button has a fixed width; the resizable buttons share
+    // what's left of the toolbar.
+    available -= stashesButtonWidth
 
     // Allocate worktree first (highest priority), then branch, then
     // push-pull. The foldouts are laid out in this order, so the width
@@ -11124,13 +11131,14 @@ export class AppStore extends TypedBaseStore<IAppState> {
     stashSha: string,
     name: string
   ) {
-    return withRepositoryGitOperation(repository.path, 'mutation', async () => {
-      const gitStore = this.gitStoreCache.get(repository)
-      await gitStore.performFailableOperation(() =>
+    const gitStore = this.gitStoreCache.get(repository)
+    await withRepositoryGitOperation(repository.path, 'mutation', () =>
+      gitStore.performFailableOperation(() =>
         renameStash(repository, stashSha, name)
       )
-      await gitStore.loadStashEntries()
-    })
+    )
+    // Outside the mutation: loading takes the read lock.
+    await gitStore.loadStashEntries()
   }
 
   /** This shouldn't be called directly. See `Dispatcher`. */

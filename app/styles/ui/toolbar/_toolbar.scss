@@ -27,6 +27,14 @@
     flex-shrink: 0;
   }
 
+  // The resizable buttons (worktree, branch, push/pull, submodules) give up
+  // width when their saved widths add up to more than the toolbar has,
+  // rather than pushing the fixed-width buttons after them off screen.
+  > .resizable-component {
+    flex-shrink: 1;
+    min-width: 120px;
+  }
+
   .toolbar-button {
     // Fill the available height of the parent
     flex-grow: 1;
