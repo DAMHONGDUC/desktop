@@ -45,15 +45,10 @@
     @include ellipsis;
   }
 
-  // An action rather than a switch: its icon, then its label.
-  .toolbar-settings-action {
-    justify-content: flex-start;
-    gap: var(--spacing-half);
-
-    .octicon {
-      flex-shrink: 0;
-      color: var(--text-secondary-color);
-    }
+  // An action's icon sits on the right, where a switch would be.
+  .toolbar-settings-icon {
+    flex-shrink: 0;
+    color: var(--text-secondary-color);
   }
 
   .toolbar-settings-separator {
