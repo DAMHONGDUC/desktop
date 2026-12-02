@@ -42,6 +42,18 @@ export class AppWindow {
   private minWidth = 960
   private minHeight = 660
 
+  /**
+   * Whether the window fits itself to a screen it's moved to, or to its
+   * screen when that screen changes. On by default, as the renderer's
+   * setting is; the renderer says so if it's turned off.
+   */
+  private autoFitToScreen = true
+  /** The screen the window was on, and that screen's work area, last seen. */
+  private lastDisplay: { id: number; workArea: Electron.Rectangle } | null =
+    null
+  /** Pending check of the window's screen, until moves stop. */
+  private screenCheckTimer: ReturnType<typeof setTimeout> | null = null
+
   // See https://github.com/desktop/desktop/pull/11162
   private shouldMaximizeOnShow = false
 
@@ -207,6 +219,22 @@ export class AppWindow {
     )
 
     registerWindowStateChangedEvents(this.window)
+
+    // Moved to another screen (once the drag ends), or the screens changed:
+    // fit the window to its screen, if the setting is on.
+    this.lastDisplay = this.currentDisplay()
+    this.window.on('moved', this.onScreenMaybeChanged)
+    screen.on('display-added', this.onScreenMaybeChanged)
+    screen.on('display-removed', this.onScreenMaybeChanged)
+    screen.on('display-metrics-changed', this.onScreenMaybeChanged)
+    this.window.on('closed', () => {
+      if (this.screenCheckTimer !== null) {
+        clearTimeout(this.screenCheckTimer)
+      }
+      screen.off('display-added', this.onScreenMaybeChanged)
+      screen.off('display-removed', this.onScreenMaybeChanged)
+      screen.off('display-metrics-changed', this.onScreenMaybeChanged)
+    })
 
     // We want to have the locale country code available in the renderer on load
     // so that it can be used to try to deduce some sane date/time/number
@@ -473,6 +501,69 @@ export class AppWindow {
     this.window.unmaximize()
   }
 
+  /** Turn fitting the window to its screen, as screens change, on or off. */
+  public setAutoFitToScreen(enabled: boolean) {
+    this.autoFitToScreen = enabled
+    this.lastDisplay = this.currentDisplay()
+  }
+
+  private currentDisplay() {
+    const { id, workArea } = screen.getDisplayMatching(this.window.getBounds())
+    return { id, workArea }
+  }
+
+  /**
+   * Fit the window when it has landed on another screen, or its screen's
+   * work area changed (resolution, scaling, the Dock), then tell the
+   * renderer so it lays the toolbar out again. A move within the same
+   * screen leaves it as the user put it.
+   */
+  private onScreenMaybeChanged = () => {
+    // On macOS 'moved' fires all through a drag: wait until the window has
+    // been still for a moment, so it isn't resized under the pointer.
+    if (this.screenCheckTimer !== null) {
+      clearTimeout(this.screenCheckTimer)
+    }
+    this.screenCheckTimer = setTimeout(() => {
+      this.screenCheckTimer = null
+      this.checkScreen()
+    }, 500)
+  }
+
+  private checkScreen() {
+    if (this.window.isDestroyed()) {
+      return
+    }
+    const previous = this.lastDisplay
+    const display = this.currentDisplay()
+    this.lastDisplay = display
+
+    if (
+      !this.autoFitToScreen ||
+      previous === null ||
+      this.window.isFullScreen() ||
+      this.window.isMaximized() ||
+      this.window.isMinimized()
+    ) {
+      return
+    }
+
+    const sameArea =
+      previous.workArea.x === display.workArea.x &&
+      previous.workArea.y === display.workArea.y &&
+      previous.workArea.width === display.workArea.width &&
+      previous.workArea.height === display.workArea.height
+    if (previous.id === display.id && sameArea) {
+      return
+    }
+
+    log.info(
+      `[AppWindow] screen changed (${previous.id} -> ${display.id}), fitting the window`
+    )
+    this.fitWindowToScreen()
+    ipcWebContents.send(this.window.webContents, 'window-fitted-to-screen')
+  }
+
   /**
    * Size the window to 75% of its screen's work area across and 85% down
    * (a git client wants height for diffs and file lists), no smaller than
@@ -495,6 +586,7 @@ export class AppWindow {
       width,
       height,
     })
+    this.lastDisplay = this.currentDisplay()
   }
 
   public closeWindow() {

@@ -303,6 +303,12 @@ export const restoreWindow = sendProxy('unmaximize-window', 0)
  */
 export const fitWindowToScreen = invokeProxy('fit-window-to-screen', 0)
 
+/** Tell the main process whether to fit the window as screens change */
+export const setAutoFitWindowToScreen = sendProxy(
+  'set-auto-fit-window-to-screen',
+  1
+)
+
 /** Tell the main process to close the window */
 export const closeWindow = sendProxy('close-window', 0)
 

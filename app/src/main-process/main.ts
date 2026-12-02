@@ -564,6 +564,10 @@ app.on('ready', () => {
     mainWindow?.fitWindowToScreen()
   )
 
+  ipcMain.on('set-auto-fit-window-to-screen', (_, enabled) =>
+    mainWindow?.setAutoFitToScreen(enabled)
+  )
+
   ipcMain.on('close-window', () => mainWindow?.closeWindow())
 
   ipcMain.handle(
