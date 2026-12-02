@@ -108,19 +108,20 @@
     border-bottom: 1px solid var(--group-divider-color);
   }
 
-  // Custom groups and the system Default group share one band, outlined
-  // in the group's accent rather than filled, with the normal text color.
-  // Only the accent differs: GitHub blue for custom groups, yellow for
-  // Default. The border sits inside the band, so its text line is 2px short.
+  // Custom groups and the system Default group share one band: a wash of
+  // the group's accent fading to the right, with a solid bar on the left,
+  // and the normal text color. Only the accent differs: GitHub blue for
+  // custom groups, yellow for Default.
   .custom-group-header,
   .default-group-header {
+    --group-bar: inset 3px 0 0 var(--group-accent);
+
     color: var(--text-color);
     font-size: 13px;
     font-weight: var(--font-weight-semibold);
-    line-height: 27px;
     padding-left: calc(var(--spacing) + 2px);
-    background-color: transparent;
-    border: 1px solid var(--group-accent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--group-accent) 30%, transparent), color-mix(in srgb, var(--group-accent) 6%, transparent));
+    box-shadow: var(--group-bar);
   }
 
   .custom-group-header {
@@ -159,28 +160,21 @@
     }
   }
 
-  // The selected repository: a wash of the selection color fading to the
-  // right, with a solid bar on the left, instead of a solid fill. It keeps
-  // the normal text color, which reads on the wash in both themes.
+  // The selected repository: only a solid bar of the selection color on the
+  // left, instead of a solid fill, keeping the normal text color.
   .list-item.selected,
   .list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
     --text-color: inherit;
     --text-secondary-color: inherit;
     --selected-accent: var(--box-selected-active-background-color);
-    --selected-wash: 30%;
 
     color: var(--text-color);
     background: none;
 
     > .list-item-content-wrapper {
-      background: linear-gradient(90deg, color-mix(in srgb, var(--selected-accent) var(--selected-wash), transparent), color-mix(in srgb, var(--selected-accent) 6%, transparent));
+      background: none;
       box-shadow: inset 3px 0 0 var(--selected-accent);
     }
-  }
-
-  // Stronger while the list has focus.
-  .list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
-    --selected-wash: 50%;
   }
 
   // A header that collapses its group on click and reorders by dragging:
@@ -243,11 +237,11 @@
 
     // Where a dragged header will land: a line above or below this one.
     &.drop-before {
-      box-shadow: inset 0 2px 0 var(--text-color);
+      box-shadow: var(--group-bar), inset 0 2px 0 var(--text-color);
     }
 
     &.drop-after {
-      box-shadow: inset 0 -2px 0 var(--text-color);
+      box-shadow: var(--group-bar), inset 0 -2px 0 var(--text-color);
     }
   }
 
