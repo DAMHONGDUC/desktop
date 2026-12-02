@@ -3764,8 +3764,7 @@ export class App extends React.Component<IAppProps, IAppState> {
       <ToolbarButton
         className="submodule-back-button"
         icon={octicons.arrowLeft}
-        title={name}
-        description="Back to"
+        title={__DARWIN__ ? 'Back to Main Repo' : 'Back to main repo'}
         tooltip={`Back to ${name}`}
         ariaLabel={`Back to ${name}`}
         onClick={this.onSubmoduleBack}
