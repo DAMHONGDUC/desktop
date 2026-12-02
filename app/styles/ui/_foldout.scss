@@ -1,5 +1,8 @@
 #foldout-container {
   z-index: var(--foldout-z-index);
+  // The foldout opens right under the toolbar, over its bottom border, so
+  // the divider between them is drawn again here.
+  border-top: 2px solid var(--box-border-color);
 
   .overlay {
     // No focus styles whatsovever for the overlay.
