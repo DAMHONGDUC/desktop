@@ -3094,6 +3094,30 @@ export class Dispatcher {
   }
 
   /** Drops the given stash in the given repository */
+  /** Stash changes under a name: every change, or just the given files. */
+  public createNamedStash(
+    repository: Repository,
+    name: string,
+    files?: ReadonlyArray<WorkingDirectoryFileChange>
+  ) {
+    return this.appStore._createNamedStash(repository, name, files)
+  }
+
+  /** Give a stash a new name, keeping its place in the list. */
+  public renameStash(repository: Repository, stashSha: string, name: string) {
+    return this.appStore._renameStash(repository, stashSha, name)
+  }
+
+  /** Apply a stash and keep it. */
+  public applyStash(repository: Repository, stashSha: string) {
+    return this.appStore._applyStash(repository, stashSha)
+  }
+
+  /** Show a stash from the stash manager in the stash view. */
+  public viewStash(repository: Repository, stashSha: string) {
+    return this.appStore._viewStash(repository, stashSha)
+  }
+
   public dropStash(repository: Repository, stashEntry: IStashEntry) {
     return this.appStore._dropStashEntry(repository, stashEntry)
   }

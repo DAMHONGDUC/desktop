@@ -368,6 +368,13 @@ import {
   moveStashEntry,
 } from '../git/stash'
 import {
+  applyStash,
+  createNamedStash,
+  dropStash,
+  popStash,
+  renameStash,
+} from '../git/stash-list'
+import {
   UncommittedChangesStrategy,
   defaultUncommittedChangesStrategy,
 } from '../../models/uncommitted-changes-strategy'
@@ -1574,18 +1581,27 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     this.repositoryStateCache.updateChangesState(repository, state => {
       const stashEntry = gitStore.currentBranchStashEntry
+      const viewedStash = gitStore.viewedStashEntry
+
+      // The stash view shows the stash opened from the stash manager, if
+      // any, else the current branch's.
+      const shownBefore = state.viewedStash ?? state.stashEntry
+      const shownNow = viewedStash ?? stashEntry
 
       // Figure out what selection changes we need to make as a result of this
       // change.
       if (state.selection.kind === ChangesSelectionKind.Stash) {
-        if (state.stashEntry !== null) {
-          if (stashEntry === null) {
+        if (shownBefore !== null) {
+          if (shownNow === null) {
             // We're showing a stash now and the stash entry has just disappeared
             // so we need to switch back over to the working directory.
             selectWorkingDirectory = true
-          } else if (state.stashEntry.stashSha !== stashEntry.stashSha) {
-            // The current stash entry has changed from underneath so we must
-            // ensure we have a valid selection.
+          } else if (
+            shownBefore.stashSha !== shownNow.stashSha ||
+            shownBefore.files.kind !== shownNow.files.kind
+          ) {
+            // The shown stash entry has changed from underneath (or its
+            // files just loaded) so we must ensure we have a valid selection.
             selectStashEntry = true
           }
         }
@@ -1596,6 +1612,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
         showCoAuthoredBy: gitStore.showCoAuthoredBy,
         coAuthors: gitStore.coAuthors,
         stashEntry,
+        allStashEntries: gitStore.allStashEntries,
+        viewedStash,
       }
     })
 
@@ -3703,6 +3721,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     repository: Repository,
     files?: ReadonlyArray<WorkingDirectoryFileChange>
   ): Promise<void> {
+    this.gitStoreCache.get(repository).viewStash(null)
     this.repositoryStateCache.updateChangesState(repository, state =>
       selectWorkingDirectoryFiles(state, files)
     )
@@ -3724,6 +3743,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   public _hideStashedChanges(repository: Repository) {
+    this.gitStoreCache.get(repository).viewStash(null)
     const { changesState } = this.repositoryStateCache.get(repository)
 
     // makes this safe to call even when the stash ui is not visible
@@ -3769,7 +3789,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
     }))
     this.repositoryStateCache.updateChangesState(repository, state => {
       let selectedStashedFile: CommittedFileChange | null = null
-      const { stashEntry, selection } = state
+      const { selection } = state
+      const stashEntry = state.viewedStash ?? state.stashEntry
 
       const currentlySelectedFile =
         selection.kind === ChangesSelectionKind.Stash
@@ -3836,7 +3857,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
       return
     }
 
-    const stashEntry = changesStateBeforeLoad.stashEntry
+    const stashEntry =
+      changesStateBeforeLoad.viewedStash ?? changesStateBeforeLoad.stashEntry
 
     if (stashEntry === null) {
       return
@@ -11046,6 +11068,101 @@ export class AppStore extends TypedBaseStore<IAppState> {
     return createDesktopStashEntry(repository, branch, untrackedFiles)
   }
 
+  /** Tell the user a stash applied with conflicts and was kept. */
+  private emitStashConflicts() {
+    this.emitError(
+      new Error(
+        'The stash was applied with conflicts, so it was kept. Resolve the conflicts, then drop the stash from Stashes.'
+      )
+    )
+  }
+
+  /**
+   * Stash changes under a name: every change, or just `files`.
+   *
+   * This shouldn't be called directly. See `Dispatcher`.
+   */
+  public async _createNamedStash(
+    repository: Repository,
+    name: string,
+    files?: ReadonlyArray<WorkingDirectoryFileChange>
+  ): Promise<boolean> {
+    return this.withAssistedCommitMutationResources(repository, async () => {
+      this.assistedCommits.state.assertAvailable(repository)
+      return withRepositoryGitOperation(repository.path, 'mutation', () =>
+        this.createNamedStashCore(repository, name, files)
+      )
+    })
+  }
+
+  private async createNamedStashCore(
+    repository: Repository,
+    name: string,
+    files?: ReadonlyArray<WorkingDirectoryFileChange>
+  ) {
+    const gitStore = this.gitStoreCache.get(repository)
+    const { workingDirectory } =
+      this.repositoryStateCache.get(repository).changesState
+    const created = await gitStore.performFailableOperation(() =>
+      createNamedStash(
+        repository,
+        name,
+        files ?? workingDirectory.files,
+        files !== undefined
+      )
+    )
+    if (created === true) {
+      log.info(`[AppStore._createNamedStash] stashed ${files?.length ?? 'all'}`)
+      await this._refreshRepository(repository)
+    }
+    return created === true
+  }
+
+  /** This shouldn't be called directly. See `Dispatcher`. */
+  public async _renameStash(
+    repository: Repository,
+    stashSha: string,
+    name: string
+  ) {
+    return withRepositoryGitOperation(repository.path, 'mutation', async () => {
+      const gitStore = this.gitStoreCache.get(repository)
+      await gitStore.performFailableOperation(() =>
+        renameStash(repository, stashSha, name)
+      )
+      await gitStore.loadStashEntries()
+    })
+  }
+
+  /** This shouldn't be called directly. See `Dispatcher`. */
+  public async _applyStash(repository: Repository, stashSha: string) {
+    return this.withAssistedCommitMutationResources(repository, async () => {
+      this.assistedCommits.state.assertAvailable(repository)
+      return withRepositoryGitOperation(
+        repository.path,
+        'mutation',
+        async () => {
+          const clean = await this.gitStoreCache
+            .get(repository)
+            .performFailableOperation(() => applyStash(repository, stashSha))
+          if (clean === false) {
+            this.emitStashConflicts()
+          }
+          await this._refreshRepository(repository)
+        }
+      )
+    })
+  }
+
+  /**
+   * Show a stash from the stash manager in the stash view.
+   *
+   * This shouldn't be called directly. See `Dispatcher`.
+   */
+  public async _viewStash(repository: Repository, stashSha: string) {
+    await this.gitStoreCache.get(repository).viewStash(stashSha)
+    return this._selectStashedFile(repository)
+  }
+
   /** This shouldn't be called directly. See `Dispatcher`. */
   public async _popStashEntry(repository: Repository, stashEntry: IStashEntry) {
     return this.withAssistedCommitMutationResources(repository, async () => {
@@ -11060,10 +11177,13 @@ export class AppStore extends TypedBaseStore<IAppState> {
     repository: Repository,
     stashEntry: IStashEntry
   ) {
-    await popStashEntry(repository, stashEntry.stashSha)
+    const clean = await popStash(repository, stashEntry.stashSha)
     log.info(
       `[AppStore. _popStashEntry] popped stash with commit id ${stashEntry.stashSha}`
     )
+    if (!clean) {
+      this.emitStashConflicts()
+    }
 
     this.statsStore.increment('stashRestoreCount')
     await this._refreshRepository(repository)
@@ -11088,7 +11208,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   ) {
     const gitStore = this.gitStoreCache.get(repository)
     await gitStore.performFailableOperation(() => {
-      return dropDesktopStashEntry(repository, stashEntry.stashSha)
+      return dropStash(repository, stashEntry.stashSha)
     })
     log.info(
       `[AppStore. _dropStashEntry] dropped stash with commit id ${stashEntry.stashSha}`
