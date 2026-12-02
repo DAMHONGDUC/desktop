@@ -244,6 +244,13 @@ export class ToolbarDropdown extends React.Component<
   IToolbarDropdownProps,
   IToolbarDropdownState
 > {
+  /**
+   * The toolbar dropdown open now, if any. Only one is open at a time:
+   * opening another closes it, whether its state lives in the app store
+   * (branch, repository list) or in its own component (stashes, settings).
+   */
+  private static openDropdown: ToolbarDropdown | null = null
+
   private innerButton = React.createRef<ToolbarButton>()
   private rootDiv = React.createRef<HTMLDivElement>()
   private focusTrapOptions: FocusTrapOptions
@@ -352,10 +359,42 @@ export class ToolbarDropdown extends React.Component<
 
   public componentDidMount() {
     this.updateClientRectIfNecessary()
+    if (this.props.dropdownState === 'open') {
+      this.becomeTheOpenDropdown()
+    }
   }
 
-  public componentDidUpdate() {
+  public componentDidUpdate(prevProps: IToolbarDropdownProps) {
     this.updateClientRectIfNecessary()
+
+    const { dropdownState } = this.props
+    if (dropdownState === 'open' && prevProps.dropdownState !== 'open') {
+      this.becomeTheOpenDropdown()
+    } else if (
+      dropdownState !== 'open' &&
+      ToolbarDropdown.openDropdown === this
+    ) {
+      ToolbarDropdown.openDropdown = null
+    }
+  }
+
+  public componentWillUnmount() {
+    if (ToolbarDropdown.openDropdown === this) {
+      ToolbarDropdown.openDropdown = null
+    }
+  }
+
+  /** Mark this dropdown the open one, closing the one open before it. */
+  private becomeTheOpenDropdown() {
+    const previous = ToolbarDropdown.openDropdown
+    ToolbarDropdown.openDropdown = this
+    if (
+      previous !== null &&
+      previous !== this &&
+      previous.props.dropdownState === 'open'
+    ) {
+      previous.props.onDropdownStateChanged('closed', 'pointer')
+    }
   }
 
   private handleOverlayClick = () => {
