@@ -1206,16 +1206,6 @@ export class Dispatcher {
     return this.appStore._resetStashesButtonWidth()
   }
 
-  /** Set the width of the toolbar's Submodules button. */
-  public setSubmodulesButtonWidth(width: number): Promise<void> {
-    return this.appStore._setSubmodulesButtonWidth(width)
-  }
-
-  /** Reset the width of the toolbar's Submodules button to its default. */
-  public resetSubmodulesButtonWidth(): Promise<void> {
-    return this.appStore._resetSubmodulesButtonWidth()
-  }
-
   /**
    * Tell the app whether the toolbar shows the Submodules button, so the
    * toolbar buttons' widths make room for it.

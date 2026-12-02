@@ -538,12 +538,12 @@ const worktreeDropdownWidthConfigKey: string = 'worktree-dropdown-width'
 const defaultPushPullButtonWidth: number = 230
 const pushPullButtonWidthConfigKey: string = 'push-pull-button-width'
 
-const defaultSubmodulesButtonWidth: number = 230
+/** The least room the Submodules button keeps; it fills what's left. */
+const minimumSubmodulesButtonWidth: number = 230
 const defaultStashesButtonWidth: number = 150
 /** As narrow as the Stashes button goes: its icon and a short count. */
 const minimumStashesButtonWidth: number = 110
 const stashesButtonWidthConfigKey: string = 'stashes-button-width'
-const submodulesButtonWidthConfigKey: string = 'submodules-button-width'
 
 const askToMoveToApplicationsFolderDefault: boolean = true
 const confirmRepoRemovalDefault: boolean = true
@@ -708,7 +708,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private branchDropdownWidth = constrain(defaultBranchDropdownWidth)
   private worktreeDropdownWidth = constrain(defaultWorktreeDropdownWidth)
   private pushPullButtonWidth = constrain(defaultPushPullButtonWidth)
-  private submodulesButtonWidth = constrain(defaultSubmodulesButtonWidth)
   private stashesButtonWidth = constrain(defaultStashesButtonWidth)
   /** Whether the toolbar shows the Submodules button (set by the button). */
   private showSubmodulesButton = false
@@ -1437,7 +1436,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       branchDropdownWidth: this.branchDropdownWidth,
       worktreeDropdownWidth: this.worktreeDropdownWidth,
       pushPullButtonWidth: this.pushPullButtonWidth,
-      submodulesButtonWidth: this.submodulesButtonWidth,
       stashesButtonWidth: this.stashesButtonWidth,
       commitSummaryWidth: this.commitSummaryWidth,
       stashedFilesWidth: this.stashedFilesWidth,
@@ -2753,9 +2751,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.pushPullButtonWidth = constrain(
       getNumber(pushPullButtonWidthConfigKey, defaultPushPullButtonWidth)
     )
-    this.submodulesButtonWidth = constrain(
-      getNumber(submodulesButtonWidthConfigKey, defaultSubmodulesButtonWidth)
-    )
     this.stashesButtonWidth = constrain(
       getNumber(stashesButtonWidthConfigKey, defaultStashesButtonWidth)
     )
@@ -2996,9 +2991,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // The combined width of the toolbar buttons (worktree, branch, push/pull).
     // Since the repository list toolbar button width is tied to the width of
     // the sidebar we can't let it push these buttons off screen.
-    // The Submodules button, when shown, comes last and gets what's left.
+    // The Submodules button, when shown, comes last and fills what's left.
     const submodulesReserve = this.showSubmodulesButton
-      ? defaultSubmodulesButtonWidth
+      ? minimumSubmodulesButtonWidth
       : 0
     const toolbarButtonsMinWidth =
       defaultPushPullButtonWidth +
@@ -3104,18 +3099,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       this.stashesButtonWidth,
       Math.min(minimumStashesButtonWidth, available / numButtons),
       stashesButtonMaxWidth
-    )
-
-    const submodulesButtonMaxWidth =
-      available -
-      clamp(this.branchDropdownWidth) -
-      (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0) -
-      clamp(this.pushPullButtonWidth) -
-      clamp(this.stashesButtonWidth)
-    this.submodulesButtonWidth = constrain(
-      this.submodulesButtonWidth,
-      Math.min(defaultSubmodulesButtonWidth, available / numButtons),
-      submodulesButtonMaxWidth
     )
   }
 
@@ -7662,27 +7645,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
   public _setPushPullButtonWidth(width: number): Promise<void> {
     this.pushPullButtonWidth = { ...this.pushPullButtonWidth, value: width }
     setNumber(pushPullButtonWidthConfigKey, width)
-    this.updateResizableConstraints()
-    this.emitUpdate()
-
-    return Promise.resolve()
-  }
-
-  public _setSubmodulesButtonWidth(width: number): Promise<void> {
-    this.submodulesButtonWidth = { ...this.submodulesButtonWidth, value: width }
-    setNumber(submodulesButtonWidthConfigKey, width)
-    this.updateResizableConstraints()
-    this.emitUpdate()
-
-    return Promise.resolve()
-  }
-
-  public _resetSubmodulesButtonWidth(): Promise<void> {
-    this.submodulesButtonWidth = {
-      ...this.submodulesButtonWidth,
-      value: defaultSubmodulesButtonWidth,
-    }
-    localStorage.removeItem(submodulesButtonWidthConfigKey)
     this.updateResizableConstraints()
     this.emitUpdate()
 
