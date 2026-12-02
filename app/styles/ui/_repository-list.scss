@@ -16,6 +16,13 @@
   // Lines between the filter row and the groups, and between groups.
   --group-divider-color: var(--box-border-color);
 
+  // Room under the last repository, so the list doesn't end flush with the
+  // foldout's bottom edge. The root grid scrolls; its bottom padding adds to
+  // how far it scrolls.
+  .list-focus-container > .ReactVirtualized__Grid {
+    padding-bottom: var(--spacing-double);
+  }
+
   /**
    * Container for repository list items in the sidebar
    *

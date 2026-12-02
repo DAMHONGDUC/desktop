@@ -49,6 +49,10 @@ import {
   removeRepositoryFromGroup,
   toggleRepositoryGroupCollapsed,
 } from '../../lib/custom-repository-groups'
+import { getNumber, setNumber } from '../../lib/local-storage'
+
+/** Where the unfiltered repository list was last scrolled to. */
+const ScrollTopStorageKey = 'repository-list-scroll-top'
 
 const BlankSlateImage = encodePathAsUrl(__dirname, 'static/empty-no-repo.svg')
 
@@ -281,6 +285,16 @@ export class RepositoriesList extends React.Component<
 
   /** Key of the topmost group, which gets no gap above it. Set in render. */
   private firstGroupKey: string | null = null
+
+  /**
+   * Where the unfiltered list was scrolled to when last shown, so it opens
+   * there again rather than at the top. Read once, as the list only takes
+   * it when first shown.
+   */
+  private readonly initialScrollTop =
+    this.props.filterText.length === 0
+      ? getNumber(ScrollTopStorageKey)
+      : undefined
 
   private unsubscribeCustomGroups: (() => void) | null = null
   private unsubscribeSubmoduleParents: (() => void) | null = null
@@ -826,9 +840,18 @@ export class RepositoriesList extends React.Component<
           getGroupAriaLabel={this.getGroupAriaLabelGetter(shownGroups)}
           getItemAriaLabel={this.getItemAriaLabel}
           onSelectionChanged={this.onSelectionChanged}
+          setScrollTop={this.initialScrollTop}
+          onScroll={this.onListScroll}
         />
       </div>
     )
+  }
+
+  private onListScroll = (scrollTop: number) => {
+    // A filtered list is a different list: its position isn't kept.
+    if (this.props.filterText.length === 0) {
+      setNumber(ScrollTopStorageKey, Math.round(scrollTop))
+    }
   }
 
   /**
