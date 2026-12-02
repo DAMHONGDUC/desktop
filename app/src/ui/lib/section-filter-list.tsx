@@ -232,6 +232,12 @@ export class SectionFilterList<
     prevProps: ISectionFilterListProps<T, GroupIdentifier>,
     prevState: IFilterListState<T, GroupIdentifier>
   ) {
+    // The list caches row heights, so a new rowHeight (e.g. one with gaps
+    // above group headers once the filter is cleared) needs a fresh measure.
+    if (prevProps.rowHeight !== this.props.rowHeight) {
+      this.list?.recomputeRowHeights()
+    }
+
     if (this.props.onSelectionChanged) {
       const oldSelectedItemId = getItemIdFromRowIndex(
         prevState.rows,

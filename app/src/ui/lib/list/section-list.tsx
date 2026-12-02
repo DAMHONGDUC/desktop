@@ -1788,6 +1788,18 @@ export class SectionList extends React.Component<
   }
 
   /**
+   * Drop the cached row heights and measure every row again. Call it when
+   * row heights change without the row counts changing, e.g. when the
+   * rowHeight function is swapped for another.
+   */
+  public recomputeRowHeights() {
+    for (const grid of this.grids.values()) {
+      grid.recomputeGridSize()
+    }
+    this.rootGrid?.recomputeGridSize()
+  }
+
+  /**
    * Explicitly put keyboard focus on the list or the selected item in the list.
    *
    * If the list a selected item it will be scrolled (if it's not already
