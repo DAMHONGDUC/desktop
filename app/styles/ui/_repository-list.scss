@@ -67,11 +67,53 @@
     }
   }
 
+  // Group headers are a full-width band behind the group name.
   .filter-list-group-header {
-    padding-top: var(--spacing);
+    // The list row is a flex container; fill it so the band spans the row.
+    flex: 1;
+    min-width: 0;
+    align-self: stretch;
+    line-height: 29px; // RowHeight in repositories-list.tsx
+    background-color: var(--box-alt-background-color);
     text-overflow: ellipsis;
     overflow-x: hidden;
     white-space: nowrap;
+  }
+
+  // Every group but the first: its row is GroupGapHeaderRowHeight (45px)
+  // tall, leaving a 16px gap above the band.
+  .group-gap {
+    margin-top: 16px;
+  }
+
+  // Custom groups and the system Default group share one band style: a
+  // gradient in the group's accent (dense at the left, fading right), a
+  // solid accent bar on the left and a fine accent line along the bottom.
+  // Only the accent differs: blue for custom groups, gray for Default.
+  .custom-group-header,
+  .default-group-header {
+    color: var(--text-color);
+    font-size: var(--font-size-md);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    // Clear the 4px bar on the left.
+    padding-left: calc(var(--spacing) + 4px);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--group-accent) 55%, transparent), color-mix(in srgb, var(--group-accent) 20%, transparent));
+    box-shadow: inset 4px 0 0 var(--group-accent), inset 0 -1px 0 color-mix(in srgb, var(--group-accent) 70%, transparent);
+  }
+
+  .custom-group-header {
+    --group-accent: var(--link-button-color);
+
+    .custom-group-label {
+      text-overflow: ellipsis;
+      overflow-x: hidden;
+      white-space: nowrap;
+    }
+  }
+
+  .default-group-header {
+    --group-accent: var(--text-secondary-color);
   }
 
   .new-repository-button {

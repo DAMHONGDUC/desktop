@@ -27,6 +27,16 @@ import { generateRepositoryListContextMenu } from '../repositories-list/reposito
 import { SectionFilterList } from '../lib/section-filter-list'
 import { assertNever } from '../../lib/fatal-error'
 import { IAheadBehind } from '../../models/branch'
+import {
+  ICustomRepositoryGroups,
+  DefaultRepositoryGroupName,
+  addRepositoryToGroup,
+  deleteCustomRepositoryGroup,
+  getCustomRepositoryGroups,
+  moveCustomRepositoryGroup,
+  onCustomRepositoryGroupsChanged,
+  removeRepositoryFromGroup,
+} from '../../lib/custom-repository-groups'
 
 const BlankSlateImage = encodePathAsUrl(__dirname, 'static/empty-no-repo.svg')
 
@@ -92,9 +102,28 @@ interface IRepositoriesListProps {
 interface IRepositoriesListState {
   readonly newRepositoryMenuExpanded: boolean
   readonly selectedItem: IRepositoryListItem | null
+  readonly customGroups: ICustomRepositoryGroups
 }
 
 const RowHeight = 29
+
+/**
+ * Height of a group header row that is set apart from the group above it:
+ * a 16px gap plus the RowHeight band (see .group-gap in _repository-list.scss).
+ */
+const GroupGapHeaderRowHeight = 45
+
+/**
+ * Row heights when the list isn't filtered: every header except the first
+ * section's gets a gap above it. Unfiltered, sections map 1:1 to groups.
+ */
+const getUnfilteredRowHeight = ({
+  index,
+  item,
+}: {
+  readonly index: { readonly section: number }
+  readonly item: IRepositoryListItem | null
+}) => (item === null && index.section > 0 ? GroupGapHeaderRowHeight : RowHeight)
 
 /**
  * Iterate over all groups until a list item is found that matches
@@ -134,7 +163,8 @@ export class RepositoriesList extends React.Component<
       repositories: ReadonlyArray<Repositoryish> | null,
       localRepositoryStateLookup: ReadonlyMap<number, ILocalRepositoryState>,
       recentRepositories: ReadonlyArray<number>,
-      accounts: ReadonlyArray<Account>
+      accounts: ReadonlyArray<Account>,
+      customGroups: ICustomRepositoryGroups
     ) =>
       repositories === null
         ? []
@@ -142,7 +172,10 @@ export class RepositoriesList extends React.Component<
             repositories,
             localRepositoryStateLookup,
             recentRepositories,
-            accounts
+            accounts,
+            customGroups,
+            // Repositories not in a custom group all go into Default.
+            false
           )
   )
 
@@ -157,13 +190,30 @@ export class RepositoriesList extends React.Component<
    */
   private getSelectedListItem = memoizeOne(findMatchingListItem)
 
+  /** Key of the topmost group, which gets no gap above it. Set in render. */
+  private firstGroupKey: string | null = null
+
+  private unsubscribeCustomGroups: (() => void) | null = null
+
   public constructor(props: IRepositoriesListProps) {
     super(props)
 
     this.state = {
       newRepositoryMenuExpanded: false,
       selectedItem: null,
+      customGroups: getCustomRepositoryGroups(),
     }
+  }
+
+  public componentDidMount() {
+    this.unsubscribeCustomGroups = onCustomRepositoryGroupsChanged(() =>
+      this.setState({ customGroups: getCustomRepositoryGroups() })
+    )
+  }
+
+  public componentWillUnmount() {
+    this.unsubscribeCustomGroups?.()
+    this.unsubscribeCustomGroups = null
   }
 
   private renderItem = (item: IRepositoryListItem, matches: IMatches) => {
@@ -256,7 +306,10 @@ export class RepositoriesList extends React.Component<
   private getGroupLabel(group: RepositoryListGroup) {
     const { kind } = group
     const qualifier =
-      kind === 'recent' || group.accountLogin === undefined
+      kind === 'recent' ||
+      kind === 'custom' ||
+      kind === 'default' ||
+      group.accountLogin === undefined
         ? ''
         : ` \u2014 ${
             group.accountLogin === null
@@ -271,6 +324,10 @@ export class RepositoriesList extends React.Component<
       return group.owner.login + qualifier
     } else if (kind === 'recent') {
       return 'Recent'
+    } else if (kind === 'custom') {
+      return group.name
+    } else if (kind === 'default') {
+      return DefaultRepositoryGroupName
     } else {
       assertNever(kind, `Unknown repository group kind ${kind}`)
     }
@@ -278,11 +335,43 @@ export class RepositoriesList extends React.Component<
 
   private renderGroupHeader = (group: RepositoryListGroup) => {
     const label = this.getGroupLabel(group)
+    const key = getGroupKey(group)
+    // Every group but the first gets a gap above its header. Gaps are dropped
+    // while filtering, as sections no longer map 1:1 to groups.
+    const gap =
+      this.props.filterText.length === 0 && key !== this.firstGroupKey
+        ? ' group-gap'
+        : ''
+
+    if (group.kind === 'custom') {
+      // Custom groups get an accent-tinted band (see _repository-list.scss);
+      // right-click opens the group menu.
+      return (
+        <div
+          key={key}
+          className={'filter-list-group-header custom-group-header' + gap}
+          onContextMenu={this.onCustomGroupHeaderContextMenu(group.name)}
+        >
+          <TooltippedContent
+            className="custom-group-label"
+            tooltip={label}
+            onlyWhenOverflowed={true}
+            tagName="div"
+          >
+            {label}
+          </TooltippedContent>
+        </div>
+      )
+    }
 
     return (
       <TooltippedContent
-        key={getGroupKey(group)}
-        className="filter-list-group-header"
+        key={key}
+        className={
+          'filter-list-group-header' +
+          (group.kind === 'default' ? ' default-group-header' : '') +
+          gap
+        }
         tooltip={label}
         onlyWhenOverflowed={true}
         tagName="div"
@@ -291,6 +380,55 @@ export class RepositoriesList extends React.Component<
       </TooltippedContent>
     )
   }
+
+  private onCustomGroupHeaderContextMenu =
+    (name: string) => (event: React.MouseEvent<HTMLElement>) => {
+      event.preventDefault()
+      event.stopPropagation()
+      const { groups } = this.state.customGroups
+      const index = groups.indexOf(name)
+      const items: IMenuItem[] = [
+        {
+          label: __DARWIN__ ? 'Rename Group…' : 'Rename group…',
+          action: () =>
+            this.props.dispatcher.showPopup({
+              type: PopupType.RepositoryGroupName,
+              repository: null,
+              groupName: name,
+            }),
+        },
+        { type: 'separator' },
+        {
+          label: __DARWIN__ ? 'Move Group Up' : 'Move group up',
+          enabled: index > 0,
+          action: () => moveCustomRepositoryGroup(name, -1),
+        },
+        {
+          label: __DARWIN__ ? 'Move Group Down' : 'Move group down',
+          enabled: index !== -1 && index < groups.length - 1,
+          action: () => moveCustomRepositoryGroup(name, 1),
+        },
+        { type: 'separator' },
+        {
+          label: __DARWIN__ ? 'Delete Group' : 'Delete group',
+          action: () => deleteCustomRepositoryGroup(name),
+        },
+      ]
+      showContextualMenu(items)
+    }
+
+  private onMoveToCustomGroup = (repository: Repository, group: string) =>
+    addRepositoryToGroup(group, repository.id)
+
+  private onNewCustomGroup = (repository: Repository) =>
+    this.props.dispatcher.showPopup({
+      type: PopupType.RepositoryGroupName,
+      repository,
+      groupName: null,
+    })
+
+  private onRemoveFromCustomGroup = (repository: Repository) =>
+    removeRepositoryFromGroup(repository.id)
 
   private onItemClick = (item: IRepositoryListItem) => {
     const hasIndicator =
@@ -326,9 +464,21 @@ export class RepositoriesList extends React.Component<
       onShowWorktrees: this.onShowWorktrees,
       repository: item.repository,
       shellLabel: this.props.shellLabel,
+      customGroups: this.state.customGroups.groups,
+      currentCustomGroup: this.getCurrentCustomGroup(item.repository),
+      onMoveToCustomGroup: this.onMoveToCustomGroup,
+      onNewCustomGroup: this.onNewCustomGroup,
+      onRemoveFromCustomGroup: this.onRemoveFromCustomGroup,
     })
 
     showContextualMenu(items)
+  }
+
+  private getCurrentCustomGroup(repository: Repositoryish) {
+    const { groups, assignments } = this.state.customGroups
+    const name =
+      repository instanceof Repository ? assignments[repository.id] : undefined
+    return name !== undefined && groups.includes(name) ? name : undefined
   }
 
   private getItemAriaLabel = (item: IRepositoryListItem) => item.repository.name
@@ -346,8 +496,11 @@ export class RepositoriesList extends React.Component<
       this.props.repositories,
       this.props.localRepositoryStateLookup,
       this.props.recentRepositories,
-      this.props.accounts
+      this.props.accounts,
+      this.state.customGroups
     )
+    this.firstGroupKey =
+      groups.length > 0 ? getGroupKey(groups[0].identifier) : null
 
     // So there's two types of selection at play here. There's the repository
     // selection for the whole app and then there's the keyboard selection in
@@ -361,7 +514,11 @@ export class RepositoriesList extends React.Component<
     return (
       <div className="repository-list">
         <SectionFilterList<IRepositoryListItem, RepositoryListGroup>
-          rowHeight={RowHeight}
+          rowHeight={
+            this.props.filterText.length === 0
+              ? getUnfilteredRowHeight
+              : RowHeight
+          }
           selectedItem={selectedItem}
           filterText={this.props.filterText}
           onFilterTextChanged={this.props.onFilterTextChanged}
@@ -376,6 +533,7 @@ export class RepositoriesList extends React.Component<
             repositories: this.props.repositories,
             filterText: this.props.filterText,
             accounts: this.props.accounts,
+            customGroups: this.state.customGroups,
           }}
           onItemContextMenu={this.onItemContextMenu}
           getGroupAriaLabel={this.getGroupAriaLabelGetter(groups)}
