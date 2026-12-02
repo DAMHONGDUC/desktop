@@ -560,6 +560,10 @@ app.on('ready', () => {
 
   ipcMain.on('unmaximize-window', () => mainWindow?.unmaximizeWindow())
 
+  ipcMain.handle('fit-window-to-screen', async () =>
+    mainWindow?.fitWindowToScreen()
+  )
+
   ipcMain.on('close-window', () => mainWindow?.closeWindow())
 
   ipcMain.handle(

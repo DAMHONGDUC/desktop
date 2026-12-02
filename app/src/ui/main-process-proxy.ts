@@ -297,6 +297,12 @@ export const maximizeWindow = sendProxy('maximize-window', 0)
 /** Tell the main process to unmaximize the window */
 export const restoreWindow = sendProxy('unmaximize-window', 0)
 
+/**
+ * Tell the main process to size the window to two thirds of its screen and
+ * center it.
+ */
+export const fitWindowToScreen = invokeProxy('fit-window-to-screen', 0)
+
 /** Tell the main process to close the window */
 export const closeWindow = sendProxy('close-window', 0)
 

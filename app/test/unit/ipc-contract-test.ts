@@ -95,6 +95,7 @@ describe('IPC channel contract', () => {
     'show-save-dialog',
     'show-open-dialog',
     'is-window-maximized',
+    'fit-window-to-screen',
     'get-apple-action-on-double-click',
     'should-use-dark-colors',
     'save-guid',
