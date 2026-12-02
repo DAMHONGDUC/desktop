@@ -218,3 +218,75 @@ export async function resetSubmodulePaths(
     'updateSubmodule'
   )
 }
+
+/** How a submodule's checkout compares to the commit its parent records. */
+export type SubmoduleState = 'clean' | 'modified' | 'uninitialized' | 'conflict'
+
+/** A submodule configured in a repository, with its checkout state. */
+export interface ISubmoduleStatus {
+  /** Path relative to the parent repository. */
+  readonly path: string
+  readonly state: SubmoduleState
+  /** The commit checked out in the submodule (the recorded one if absent). */
+  readonly sha: string
+  /** The commit the parent repository's index records for the submodule. */
+  readonly recordedSha: string
+}
+
+const SubmoduleStatusLine = /^([ +\-U])([0-9a-f]+) (.+?)(?: \(.*\))?$/gm
+
+function parseSubmoduleStatus(stdout: string) {
+  return [...stdout.matchAll(SubmoduleStatusLine)].map(
+    ([, prefix, sha, path]) => ({ prefix, sha, path })
+  )
+}
+
+/**
+ * Every top-level submodule configured in a repository, uninitialized ones
+ * included, with how its checkout compares to the recorded commit. Unlike
+ * listSubmodules this keeps the `git submodule status` state prefix.
+ */
+export async function getSubmoduleStatuses(
+  repository: Repository
+): Promise<ReadonlyArray<ISubmoduleStatus>> {
+  if (!(await pathExists(join(repository.path, '.gitmodules')))) {
+    return []
+  }
+
+  const opts = { successExitCodes: new Set([0, 128]) }
+  const [current, cached] = await Promise.all([
+    git(
+      ['submodule', 'status', '--'],
+      repository.path,
+      'submoduleStatus',
+      opts
+    ),
+    git(
+      ['submodule', 'status', '--cached', '--'],
+      repository.path,
+      'submoduleStatusCached',
+      opts
+    ),
+  ])
+
+  if (current.exitCode === 128) {
+    return []
+  }
+
+  const recorded = new Map(
+    parseSubmoduleStatus(cached.stdout).map(e => [e.path, e.sha])
+  )
+  const states: Record<string, SubmoduleState> = {
+    ' ': 'clean',
+    '+': 'modified',
+    '-': 'uninitialized',
+    U: 'conflict',
+  }
+
+  return parseSubmoduleStatus(current.stdout).map(({ prefix, sha, path }) => ({
+    path,
+    state: states[prefix],
+    sha,
+    recordedSha: recorded.get(path) ?? sha,
+  }))
+}
