@@ -5,6 +5,7 @@ import {
 import { Account, isSameAccount } from '../../models/account'
 import { IMenuItem } from '../../lib/menu-item'
 import { Repositoryish } from './group-repositories'
+import { DefaultRepositoryGroupName } from '../../lib/custom-repository-groups'
 import { writeClipboardText } from '../main-process-proxy'
 import {
   RevealInFileManagerLabel,
@@ -30,6 +31,13 @@ interface IRepositoryListItemContextMenuConfig {
   onShowWorktrees?: (repository: Repository) => void
   onChangeRepositoryAccount: (repository: Repository, login: string) => void
   onShowRepositorySettings: (repository: Repository) => void
+  /** Custom group names, in order. Omit to hide the Group submenu. */
+  customGroups?: ReadonlyArray<string>
+  /** The custom group the repository is in, if any. */
+  currentCustomGroup?: string
+  onMoveToCustomGroup?: (repository: Repository, group: string) => void
+  onNewCustomGroup?: (repository: Repository) => void
+  onRemoveFromCustomGroup?: (repository: Repository) => void
 }
 
 export const generateRepositoryListContextMenu = (
@@ -48,6 +56,7 @@ export const generateRepositoryListContextMenu = (
 
   const items: ReadonlyArray<IMenuItem> = [
     ...buildAliasMenuItems(config),
+    ...buildCustomGroupMenuItems(config),
     ...buildWorktreeMenuItems(config),
     ...buildAccountMenuItems(config),
     ...buildRepositorySettingsMenuItems(config),
@@ -115,6 +124,62 @@ const buildAliasMenuItems = (
   }
 
   return items
+}
+
+const buildCustomGroupMenuItems = (
+  config: IRepositoryListItemContextMenuConfig
+): ReadonlyArray<IMenuItem> => {
+  const {
+    repository,
+    customGroups,
+    currentCustomGroup,
+    onMoveToCustomGroup,
+    onNewCustomGroup,
+    onRemoveFromCustomGroup,
+  } = config
+
+  if (!(repository instanceof Repository) || customGroups === undefined) {
+    return []
+  }
+
+  // Default is the system group every repository starts in; it is listed
+  // first and checked when the repository is in no custom group.
+  const inDefault = currentCustomGroup === undefined
+  const submenu: Array<IMenuItem> = [
+    {
+      label: DefaultRepositoryGroupName,
+      type: 'checkbox',
+      checked: inDefault,
+      action: inDefault
+        ? undefined
+        : () => onRemoveFromCustomGroup?.(repository),
+    },
+  ]
+
+  if (customGroups.length > 0) {
+    submenu.push({ type: 'separator' })
+  }
+
+  for (const group of customGroups) {
+    const checked = group === currentCustomGroup
+    submenu.push({
+      label: group,
+      type: 'checkbox',
+      checked,
+      action:
+        checked || onMoveToCustomGroup === undefined
+          ? undefined
+          : () => onMoveToCustomGroup(repository, group),
+    })
+  }
+
+  submenu.push({ type: 'separator' })
+  submenu.push({
+    label: __DARWIN__ ? 'New Group…' : 'New group…',
+    action: () => onNewCustomGroup?.(repository),
+  })
+
+  return [{ label: __DARWIN__ ? 'Move to Group' : 'Move to group', submenu }]
 }
 
 const buildWorktreeMenuItems = (
