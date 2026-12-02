@@ -124,13 +124,18 @@ interface IRepositoriesListState {
   readonly draggingGroup: string | null
 }
 
-const RowHeight = 29
+/**
+ * Height of a row: a 29px band or highlight plus 2px above and below it, so
+ * neighbors are 4px apart (see .list-item in _repository-list.scss).
+ */
+const RowHeight = 33
 
 /**
  * Height of a group header row that is set apart from the group above it:
- * a 16px gap plus the RowHeight band (see .group-gap in _repository-list.scss).
+ * 13px more for a divider with 8px on each side (see .group-gap in
+ * _repository-list.scss).
  */
-const GroupGapHeaderRowHeight = 45
+const GroupGapHeaderRowHeight = RowHeight + 13
 
 /**
  * Row heights when the list isn't filtered: every header except the first
@@ -144,23 +149,13 @@ const getUnfilteredRowHeight = ({
   readonly item: IRepositoryListItem | null
 }) =>
   item !== null
-    ? RepositoryRowHeight
+    ? RowHeight
     : index.section > 0
     ? GroupGapHeaderRowHeight
     : RowHeight
 
-/**
- * Height of a repository row: RowHeight plus room for a 4px gap between the
- * rounded row highlights (see .list-item in _repository-list.scss).
- */
-const RepositoryRowHeight = RowHeight + 4
-
 /** Row heights while filtering: no gaps above headers. */
-const getFilteredRowHeight = ({
-  item,
-}: {
-  readonly item: IRepositoryListItem | null
-}) => (item !== null ? RepositoryRowHeight : RowHeight)
+const getFilteredRowHeight = () => RowHeight
 
 /**
  * Iterate over all groups until a list item is found that matches

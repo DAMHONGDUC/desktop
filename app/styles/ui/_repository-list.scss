@@ -83,22 +83,24 @@
     white-space: nowrap;
   }
 
-  // Every group but the first: its row is GroupGapHeaderRowHeight (45px)
-  // tall, leaving a 16px gap above the band.
+  // Every group but the first: its row is GroupGapHeaderRowHeight (46px)
+  // tall. Above the band: the row's 2px margin plus 13px, which holds the
+  // divider with 8px on each side (the row above ends in 2px of margin).
   .group-gap {
-    margin-top: 16px;
+    margin-top: 13px;
   }
 
   // A divider across the middle of that gap, drawn on the list row so it
   // spans the list's full width (the band itself clips anything outside it).
   .list-item:has(> .list-item-content-wrapper > .group-gap) {
-    background: linear-gradient(var(--group-divider-color), var(--group-divider-color)) 0 7px / 100% 1px no-repeat;
+    background: linear-gradient(var(--group-divider-color), var(--group-divider-color)) 0 6px / 100% 1px no-repeat;
   }
 
-  // The same divider under the filter and Add row, above the first group.
+  // The same divider under the filter and Add row, above the first group,
+  // 8px from each (6px margin plus the first row's 2px).
   .filter-list .filter-field-row {
-    margin: 0 0 var(--spacing-half);
-    padding: var(--spacing);
+    margin: 0 0 6px;
+    padding: var(--spacing) var(--spacing) 8px;
     border-bottom: 1px solid var(--group-divider-color);
   }
 
@@ -137,9 +139,9 @@
       border-radius: var(--border-radius);
     }
 
-    // Repository rows are 4px taller than their highlight
-    // (RepositoryRowHeight), leaving a gap between neighbors.
-    &:not(.not-selectable) > .list-item-content-wrapper {
+    // Rows are 4px taller than their highlight or band (RowHeight in
+    // repositories-list.tsx), leaving a gap between neighbors.
+    > .list-item-content-wrapper {
       margin-top: 2px;
       margin-bottom: 2px;
       height: auto;
