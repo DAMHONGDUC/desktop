@@ -516,7 +516,11 @@ export class FilterChangesList extends React.Component<
   }
 
   private onStashChanges = () => {
-    this.props.dispatcher.createStashForCurrentBranch(this.props.repository)
+    this.props.dispatcher.showPopup({
+      type: PopupType.CreateStash,
+      repository: this.props.repository,
+      files: null,
+    })
   }
 
   private onDiscardChanges = (files: ReadonlyArray<string>) => {
@@ -575,17 +579,6 @@ export class FilterChangesList extends React.Component<
     }
 
     const hasLocalChanges = this.props.workingDirectory.files.length > 0
-    const hasStash = this.props.stashEntry !== null
-    const hasConflicts =
-      this.props.conflictState !== null ||
-      hasConflictedFiles(this.props.workingDirectory)
-
-    const stashAllChangesLabel = __DARWIN__
-      ? 'Stash All Changes'
-      : 'Stash all changes'
-    const confirmStashAllChangesLabel = __DARWIN__
-      ? 'Stash All Changes…'
-      : 'Stash all changes…'
 
     const items: IMenuItem[] = [
       {
@@ -594,13 +587,46 @@ export class FilterChangesList extends React.Component<
         enabled: hasLocalChanges,
       },
       {
-        label: hasStash ? confirmStashAllChangesLabel : stashAllChangesLabel,
+        label: __DARWIN__ ? 'Stash All Changes…' : 'Stash all changes…',
         action: this.onStashChanges,
-        enabled: hasLocalChanges && this.props.branch !== null && !hasConflicts,
+        enabled: hasLocalChanges && this.canStash,
       },
     ]
 
     showContextualMenu(items)
+  }
+
+  /** Whether changes can be stashed now: on a branch, with no conflicts. */
+  private get canStash() {
+    return (
+      this.props.branch !== null &&
+      this.props.conflictState === null &&
+      !hasConflictedFiles(this.props.workingDirectory)
+    )
+  }
+
+  /** Stash just these files, under a name asked for in a dialog. */
+  private getStashFilesMenuItem = (
+    files: ReadonlyArray<WorkingDirectoryFileChange>
+  ): IMenuItem => {
+    const label =
+      files.length === 1
+        ? __DARWIN__
+          ? 'Stash File…'
+          : 'Stash file…'
+        : __DARWIN__
+        ? `Stash ${files.length} Selected Files…`
+        : `Stash ${files.length} selected files…`
+    return {
+      label,
+      action: () =>
+        this.props.dispatcher.showPopup({
+          type: PopupType.CreateStash,
+          repository: this.props.repository,
+          files,
+        }),
+      enabled: files.length > 0 && this.canStash,
+    }
   }
 
   private getDiscardChangesMenuItem = (
@@ -727,6 +753,7 @@ export class FilterChangesList extends React.Component<
 
     const items: IMenuItem[] = [
       this.getDiscardChangesMenuItem(paths),
+      this.getStashFilesMenuItem(selectedFiles),
       { type: 'separator' },
     ]
     if (paths.length === 1) {
