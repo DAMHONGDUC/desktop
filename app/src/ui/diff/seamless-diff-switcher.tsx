@@ -171,6 +171,13 @@ function isSameDiff(prevDiff: IDiff, newDiff: IDiff) {
   )
 }
 
+/** Identifies the file a diff shows, and the commit for a committed one. */
+function getDiffKey(file: ChangedFile) {
+  return file instanceof CommittedFileChange
+    ? `${file.commitish}:${file.id}`
+    : file.id
+}
+
 function isTextDiff(diff: IDiff): diff is ITextDiff | ILargeTextDiff {
   return diff.kind === DiffType.Text || diff.kind === DiffType.LargeText
 }
@@ -395,6 +402,9 @@ export class SeamlessDiffSwitcher extends React.Component<
       <div className={className}>
         {diff !== null ? (
           <Diff
+            // A new key per file (and commit) remounts the diff, which
+            // fades it in (see _diff.scss); refreshing the same file doesn't.
+            key={getDiffKey(file)}
             repository={repository}
             imageDiffType={imageDiffType}
             file={file}

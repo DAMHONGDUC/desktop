@@ -943,3 +943,17 @@
     }
   }
 }
+
+// A newly selected file's diff fades in (the switcher remounts the diff
+// per file, see seamless-diff-switcher.tsx).
+@media (prefers-reduced-motion: no-preference) {
+  .seamless-diff-switcher > :not(.loading-indicator) {
+    animation: diff-in 140ms ease-out backwards;
+  }
+}
+
+@keyframes diff-in {
+  from {
+    opacity: 0;
+  }
+}
