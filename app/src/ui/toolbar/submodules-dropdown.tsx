@@ -12,6 +12,8 @@ import {
 } from '../../lib/git/submodule'
 import { openSubmodule } from '../repositories-list/open-submodule'
 import { Repositoryish } from '../repositories-list/group-repositories'
+import { Resizable } from '../resizable'
+import { IConstrainedValue } from '../../lib/app-state'
 
 interface ISubmodulesDropdownProps {
   readonly dispatcher: Dispatcher
@@ -23,6 +25,8 @@ interface ISubmodulesDropdownProps {
    */
   readonly refreshKey: unknown
   readonly enableFocusTrap: boolean
+  /** The button's width, resizable like the other toolbar buttons. */
+  readonly width: IConstrainedValue
 }
 
 interface ISubmodulesDropdownState {
@@ -36,10 +40,6 @@ const StateLabels: Record<SubmoduleState, string> = {
   uninitialized: 'Not initialized',
   conflict: 'Conflict',
 }
-
-// The button sits at the toolbar's end, so the foldout hugs the window's
-// right edge instead of starting at the button and running off screen.
-const FoldoutStyle: React.CSSProperties = { marginLeft: 0, right: 0 }
 
 const shortSha = (sha: string) => sha.slice(0, 7)
 
@@ -63,7 +63,20 @@ export class SubmodulesDropdown extends React.Component<
     this.load()
   }
 
-  public componentDidUpdate(prevProps: ISubmodulesDropdownProps) {
+  public componentWillUnmount() {
+    this.props.dispatcher.setSubmodulesButtonVisible(false)
+  }
+
+  public componentDidUpdate(
+    prevProps: ISubmodulesDropdownProps,
+    prevState: ISubmodulesDropdownState
+  ) {
+    const visible = this.state.submodules.length > 0
+    if (visible !== prevState.submodules.length > 0) {
+      // Let the toolbar make room for the button (or take the room back).
+      this.props.dispatcher.setSubmodulesButtonVisible(visible)
+    }
+
     if (prevProps.repository.id !== this.props.repository.id) {
       this.setState({ submodules: [], dropdownState: 'closed' })
       this.load()
@@ -90,6 +103,14 @@ export class SubmodulesDropdown extends React.Component<
     if (dropdownState === 'open') {
       this.load()
     }
+  }
+
+  private onResize = (width: number) => {
+    this.props.dispatcher.setSubmodulesButtonWidth(width)
+  }
+
+  private onReset = () => {
+    this.props.dispatcher.resetSubmodulesButtonWidth()
   }
 
   private onItemClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -151,19 +172,39 @@ export class SubmodulesDropdown extends React.Component<
         ? `${submodules.length} · ${changed} changed`
         : `${submodules.length} up to date`
 
+    const { width } = this.props
+    // The button sits at the toolbar's end, so the foldout hugs the window's
+    // right edge instead of starting at the button and running off screen.
+    const foldoutStyleOverrides: React.CSSProperties = {
+      marginLeft: 0,
+      right: 0,
+      width: width.value,
+      minWidth: 320,
+    }
+
     return (
-      <ToolbarDropdown
-        className="submodules-button"
-        icon={octicons.fileSubmodule}
-        title={summary}
-        description="Submodules"
-        tooltip="Open a submodule"
-        dropdownState={dropdownState}
-        onDropdownStateChanged={this.onDropdownStateChanged}
-        dropdownContentRenderer={this.renderFoldout}
-        enableFocusTrap={this.props.enableFocusTrap}
-        foldoutStyleOverrides={FoldoutStyle}
-      />
+      <Resizable
+        width={width.value}
+        onReset={this.onReset}
+        onResize={this.onResize}
+        maximumWidth={width.max}
+        minimumWidth={width.min}
+        description="Submodules button"
+      >
+        <ToolbarDropdown
+          className="submodules-button"
+          buttonClassName="submodules-toolbar-button"
+          icon={octicons.fileSubmodule}
+          title={summary}
+          description="Submodules"
+          tooltip="Open a submodule"
+          dropdownState={dropdownState}
+          onDropdownStateChanged={this.onDropdownStateChanged}
+          dropdownContentRenderer={this.renderFoldout}
+          enableFocusTrap={this.props.enableFocusTrap}
+          foldoutStyleOverrides={foldoutStyleOverrides}
+        />
+      </Resizable>
     )
   }
 }

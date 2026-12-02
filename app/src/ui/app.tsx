@@ -3791,6 +3791,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         repository={selection.repository}
         repositories={this.state.repositories}
         refreshKey={selection.state.changesState.workingDirectory}
+        width={this.state.submodulesButtonWidth}
         enableFocusTrap={this.state.currentPopup === null}
       />
     )

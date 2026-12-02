@@ -1,11 +1,15 @@
 // The toolbar's Submodules button and its foldout (submodules-dropdown.tsx).
-.submodules-button {
-  flex-grow: 0;
-  flex-shrink: 0;
+.submodules-button .toolbar-button.submodules-toolbar-button {
+  // Fill the Resizable wrapper, like the branch and push/pull buttons.
+  width: 100%;
+
+  .title,
+  .description {
+    @include ellipsis;
+  }
 }
 
 .submodules-foldout {
-  width: min(360px, 100vw);
   max-height: 60vh;
   overflow-y: auto;
 
