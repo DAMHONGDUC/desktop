@@ -100,7 +100,7 @@
   }
 
   .custom-group-header {
-    --group-accent: var(--link-button-color);
+    --group-accent: var(--status-success-color);
   }
 
   .default-group-header {
@@ -167,11 +167,11 @@
 
     // Where a dragged header will land: a line above or below this one.
     &.drop-before {
-      box-shadow: inset 2px 0 0 var(--group-accent), inset 0 2px 0 var(--link-button-color);
+      box-shadow: inset 2px 0 0 var(--group-accent), inset 0 2px 0 var(--status-success-color);
     }
 
     &.drop-after {
-      box-shadow: inset 2px 0 0 var(--group-accent), inset 0 -2px 0 var(--link-button-color);
+      box-shadow: inset 2px 0 0 var(--group-accent), inset 0 -2px 0 var(--status-success-color);
     }
   }
 
