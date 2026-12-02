@@ -3814,6 +3814,10 @@ export class App extends React.Component<IAppProps, IAppState> {
     )
   }
 
+  private onResetToolbarLayout = () => {
+    this.props.dispatcher.resetToolbarLayout()
+  }
+
   private renderStashesToolbarButton() {
     const selection = this.state.selectedState
     if (selection == null || selection.type !== SelectionType.Repository) {
@@ -4170,6 +4174,13 @@ export class App extends React.Component<IAppProps, IAppState> {
         {this.renderStashesToolbarButton()}
         {this.renderSubmodulesToolbarButton()}
         {this.renderSubmoduleBackButton()}
+        <ToolbarButton
+          className="reset-toolbar-layout-button"
+          icon={octicons.columns}
+          tooltip="Reset toolbar layout"
+          ariaLabel="Reset toolbar layout"
+          onClick={this.onResetToolbarLayout}
+        />
       </Toolbar>
     )
   }
