@@ -22,7 +22,11 @@ import { PopupType } from '../../models/popup'
 import { encodePathAsUrl } from '../../lib/path'
 import { TooltippedContent } from '../lib/tooltipped-content'
 import memoizeOne from 'memoize-one'
-import { getSubmodulePaths, openSubmodule } from './open-submodule'
+import {
+  getSubmodulePaths,
+  openSubmodule,
+  readConfiguredSubmodulePaths,
+} from './open-submodule'
 import {
   SubmoduleParents,
   findSubmoduleParent,
@@ -111,6 +115,8 @@ interface IRepositoriesListState {
   readonly selectedItem: IRepositoryListItem | null
   readonly customGroups: ICustomRepositoryGroups
   readonly submoduleParents: SubmoduleParents
+  /** Configured submodule paths per repository id, for the submodule badge. */
+  readonly submodulesByRepository: ReadonlyMap<number, ReadonlyArray<string>>
 }
 
 const RowHeight = 29
@@ -217,10 +223,37 @@ export class RepositoriesList extends React.Component<
       selectedItem: null,
       customGroups: getCustomRepositoryGroups(),
       submoduleParents: getSubmoduleParents(),
+      submodulesByRepository: new Map(),
+    }
+  }
+
+  /** Read every repository's .gitmodules for the submodule badges. */
+  private async loadSubmodules() {
+    const repositories = this.props.repositories
+    const entries = await Promise.all(
+      repositories.map(
+        async r => [r.id, await readConfiguredSubmodulePaths(r)] as const
+      )
+    )
+    // Ignore a result that a newer repository list has superseded.
+    if (repositories !== this.props.repositories) {
+      return
+    }
+    this.setState({
+      submodulesByRepository: new Map(
+        entries.filter(([, paths]) => paths.length > 0)
+      ),
+    })
+  }
+
+  public componentDidUpdate(prevProps: IRepositoriesListProps) {
+    if (prevProps.repositories !== this.props.repositories) {
+      this.loadSubmodules()
     }
   }
 
   public componentDidMount() {
+    this.loadSubmodules()
     this.unsubscribeCustomGroups = onCustomRepositoryGroupsChanged(() =>
       this.setState({ customGroups: getCustomRepositoryGroups() })
     )
@@ -246,8 +279,28 @@ export class RepositoriesList extends React.Component<
         matches={matches}
         aheadBehind={item.aheadBehind}
         changedFilesCount={item.changedFilesCount}
+        submodulePaths={this.state.submodulesByRepository.get(repository.id)}
+        onSubmoduleBadgeClick={this.onSubmoduleBadgeClick}
       />
     )
+  }
+
+  /**
+   * Menu of a repository's submodules from its badge. Submodules that aren't
+   * initialized are listed but disabled, as there's nothing to open yet.
+   */
+  private onSubmoduleBadgeClick = async (repository: Repository) => {
+    const configured = this.state.submodulesByRepository.get(repository.id)
+    if (configured === undefined) {
+      return
+    }
+    const initialized = new Set(await getSubmodulePaths(repository))
+    const items: IMenuItem[] = configured.map(path => ({
+      label: initialized.has(path) ? path : `${path} (not initialized)`,
+      enabled: initialized.has(path),
+      action: () => this.onOpenSubmodule(repository, path),
+    }))
+    showContextualMenu(items)
   }
 
   private getAheadBehindTooltip = (aheadBehind: IAheadBehind | null) => {
@@ -568,6 +621,7 @@ export class RepositoriesList extends React.Component<
             accounts: this.props.accounts,
             customGroups: this.state.customGroups,
             submoduleParents: this.state.submoduleParents,
+            submodulesByRepository: this.state.submodulesByRepository,
           }}
           onItemContextMenu={this.onItemContextMenu}
           getGroupAriaLabel={this.getGroupAriaLabelGetter(groups)}

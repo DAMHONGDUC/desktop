@@ -1,4 +1,5 @@
 import * as Path from 'path'
+import { readFile } from 'fs/promises'
 import { Repository } from '../../models/repository'
 import { FoldoutType } from '../../lib/app-state'
 import { listSubmodules } from '../../lib/git/submodule'
@@ -8,6 +9,28 @@ import {
 } from '../../lib/submodule-repositories'
 import { Dispatcher } from '../dispatcher'
 import { Repositoryish } from './group-repositories'
+
+/**
+ * Submodule paths configured in a repository's .gitmodules, read straight
+ * from the file so the whole repository list can be checked without running
+ * git for each one. Includes submodules that aren't initialized yet.
+ */
+export async function readConfiguredSubmodulePaths(
+  repository: Repositoryish
+): Promise<ReadonlyArray<string>> {
+  if (!(repository instanceof Repository) || repository.missing) {
+    return []
+  }
+  try {
+    const text = await readFile(
+      Path.join(repository.path, '.gitmodules'),
+      'utf8'
+    )
+    return [...text.matchAll(/^\s*path\s*=\s*(.+?)\s*$/gm)].map(m => m[1])
+  } catch {
+    return []
+  }
+}
 
 /** Initialized submodules of a repository, as paths relative to it. */
 export async function getSubmodulePaths(

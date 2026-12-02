@@ -27,6 +27,12 @@ interface IRepositoryListItemProps {
 
   /** Number of uncommitted changes */
   readonly changedFilesCount: number
+
+  /** Submodule paths from .gitmodules; a badge shows when there are any. */
+  readonly submodulePaths?: ReadonlyArray<string>
+
+  /** Called when the submodule badge is clicked, to offer opening one. */
+  readonly onSubmoduleBadgeClick?: (repository: Repository) => void
 }
 
 /** A repository item. */
@@ -77,12 +83,83 @@ export class RepositoryListItem extends React.Component<
         </div>
 
         {repository instanceof Repository &&
+          this.renderSubmoduleBadge(repository)}
+
+        {repository instanceof Repository &&
           renderRepoIndicators({
             aheadBehind: this.props.aheadBehind,
             hasChanges: hasChanges,
           })}
       </div>
     )
+  }
+
+  /**
+   * Like Fork's Submodules section: a submodule icon with the count, listing
+   * the paths on hover. Clicking it opens the Open Submodule menu instead of
+   * selecting the row.
+   */
+  private renderSubmoduleBadge(repository: Repository) {
+    const paths = this.props.submodulePaths ?? []
+    if (paths.length === 0) {
+      return null
+    }
+    const tooltip = (
+      <>
+        <div>
+          <strong>
+            {paths.length} submodule{paths.length > 1 ? 's' : ''}
+          </strong>
+        </div>
+        {paths.map(p => (
+          <div key={p}>{p}</div>
+        ))}
+      </>
+    )
+    return (
+      <TooltippedContent
+        className="submodule-badge"
+        tagName="div"
+        tooltip={tooltip}
+        disabled={enableAccessibleListToolTips()}
+      >
+        <span
+          className="submodule-badge-button"
+          role="button"
+          aria-label={`${paths.length} submodules, open one`}
+          onMouseDown={stopEvent}
+          onMouseUp={stopEvent}
+          onClick={this.onSubmoduleBadgeClick}
+          onKeyDown={this.onSubmoduleBadgeKeyDown}
+          // Out of the tab order: the row's context menu (Open Submodule)
+          // already gives keyboard users the same choice.
+          tabIndex={-1}
+        >
+          <Octicon symbol={octicons.fileSubmodule} />
+          <span className="count">{paths.length}</span>
+        </span>
+      </TooltippedContent>
+    )
+  }
+
+  private onSubmoduleBadgeClick = (event: React.MouseEvent) => {
+    stopEvent(event)
+    const { repository } = this.props
+    if (repository instanceof Repository) {
+      this.props.onSubmoduleBadgeClick?.(repository)
+    }
+  }
+
+  private onSubmoduleBadgeKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return
+    }
+    event.stopPropagation()
+    event.preventDefault()
+    const { repository } = this.props
+    if (repository instanceof Repository) {
+      this.props.onSubmoduleBadgeClick?.(repository)
+    }
   }
 
   private renderTooltip() {
@@ -109,12 +186,19 @@ export class RepositoryListItem extends React.Component<
     ) {
       return (
         nextProps.repository.id !== this.props.repository.id ||
-        nextProps.matches !== this.props.matches
+        nextProps.matches !== this.props.matches ||
+        nextProps.submodulePaths !== this.props.submodulePaths
       )
     } else {
       return true
     }
   }
+}
+
+/** Keep a click on the badge from selecting the row underneath it. */
+const stopEvent = (event: React.MouseEvent) => {
+  event.stopPropagation()
+  event.preventDefault()
 }
 
 const renderRepoIndicators: React.FunctionComponent<{

@@ -207,6 +207,39 @@
 
 .repository-list,
 .repository-list-item-tooltip {
+  // Submodule count, like Fork's Submodules section; click to open one.
+  .submodule-badge {
+    margin-left: auto;
+    flex-shrink: 0;
+
+    // Keep the change indicators right after the badge.
+    & + .repo-indicators {
+      margin-left: 0;
+    }
+
+    .submodule-badge-button {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: var(--font-size-sm);
+      color: var(--text-secondary-color);
+      background-color: var(--box-alt-background-color);
+      cursor: pointer;
+
+      .octicon {
+        width: 12px;
+        height: 12px;
+      }
+
+      &:hover {
+        color: var(--text-color);
+        background-color: color-mix(in srgb, var(--link-button-color) 30%, transparent);
+      }
+    }
+  }
+
   .repo-indicators {
     margin-left: auto;
     display: flex;
