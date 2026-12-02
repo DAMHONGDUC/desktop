@@ -240,6 +240,12 @@ const HourInMilliseconds = MinuteInMilliseconds * 60
 const UpdateCheckInterval = 4 * HourInMilliseconds
 
 /**
+ * Locally built forks never check the update server, which would offer the
+ * official app as an update. Typed boolean so the checks after it compile.
+ */
+const ForkDisablesUpdates: boolean = true
+
+/**
  * Send usage stats every 4 hours
  */
 const SendStatsInterval = 4 * HourInMilliseconds
@@ -663,6 +669,12 @@ export class App extends React.Component<IAppProps, IAppState> {
     skipGuidCheck: boolean = false
   ) {
     if (__LINUX__ || __RELEASE_CHANNEL__ === 'development') {
+      return
+    }
+
+    // This fork is built and installed locally. The update server only knows
+    // the official app, so an update would replace this build with it.
+    if (ForkDisablesUpdates) {
       return
     }
 
