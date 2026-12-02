@@ -49,14 +49,6 @@
     &.revert-progress {
       width: 100%;
     }
-    // Icon-only, at the toolbar's very end: lays the buttons out afresh.
-    &.reset-toolbar-layout-button {
-      width: 40px;
-      flex-grow: 0;
-      flex-shrink: 0;
-      justify-content: center;
-      border-left: var(--base-border);
-    }
     &.toolbar-dropdown-arrow-button {
       width: 39px;
       flex-shrink: 0;

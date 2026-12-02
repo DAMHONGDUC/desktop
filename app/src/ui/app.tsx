@@ -158,6 +158,7 @@ import { findSubmoduleParent } from '../lib/submodule-repositories'
 import { SubmodulesDropdown } from './toolbar/submodules-dropdown'
 import { CreateStashDialog } from './stashing/create-stash-dialog'
 import { StashesDropdown } from './toolbar/stashes-dropdown'
+import { ToolbarSettingsDropdown } from './toolbar/toolbar-settings-dropdown'
 import { ThankYou } from './thank-you'
 import {
   getUserContributions,
@@ -3814,8 +3815,36 @@ export class App extends React.Component<IAppProps, IAppState> {
     )
   }
 
-  private onResetToolbarLayout = () => {
-    this.props.dispatcher.resetToolbarLayout()
+  /** Whether the diff of the tab in view hides whitespace, if a repo is open. */
+  private getHideWhitespaceInDiff() {
+    const selection = this.state.selectedState
+    if (selection == null || selection.type !== SelectionType.Repository) {
+      return null
+    }
+    return selection.state.selectedSection === RepositorySectionTab.History
+      ? this.state.hideWhitespaceInHistoryDiff
+      : this.state.hideWhitespaceInChangesDiff
+  }
+
+  /** Hide whitespace in the diffs of the tab in view (Changes or History). */
+  private onHideWhitespaceInDiffChanged = (hide: boolean) => {
+    const selection = this.state.selectedState
+    if (selection == null || selection.type !== SelectionType.Repository) {
+      return
+    }
+    const { repository, state } = selection
+    if (state.selectedSection === RepositorySectionTab.History) {
+      this.props.dispatcher.onHideWhitespaceInHistoryDiffChanged(
+        hide,
+        repository,
+        state.commitSelection.file
+      )
+    } else {
+      this.props.dispatcher.onHideWhitespaceInChangesDiffChanged(
+        hide,
+        repository
+      )
+    }
   }
 
   private renderStashesToolbarButton() {
@@ -4174,12 +4203,13 @@ export class App extends React.Component<IAppProps, IAppState> {
         {this.renderStashesToolbarButton()}
         {this.renderSubmodulesToolbarButton()}
         {this.renderSubmoduleBackButton()}
-        <ToolbarButton
-          className="reset-toolbar-layout-button"
-          icon={octicons.columns}
-          tooltip="Reset toolbar layout"
-          ariaLabel="Reset toolbar layout"
-          onClick={this.onResetToolbarLayout}
+        <ToolbarSettingsDropdown
+          dispatcher={this.props.dispatcher}
+          hideWhitespaceInDiff={this.getHideWhitespaceInDiff()}
+          onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
+          showSideBySideDiff={this.state.showSideBySideDiff}
+          blockAICoAuthorCommits={this.state.blockAICoAuthorCommits}
+          enableFocusTrap={this.state.currentPopup === null}
         />
       </Toolbar>
     )
