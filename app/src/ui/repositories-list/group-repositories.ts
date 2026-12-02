@@ -15,7 +15,11 @@ import { assertNever } from '../../lib/fatal-error'
 import { isDotCom } from '../../lib/endpoint-capabilities'
 import { Owner } from '../../models/owner'
 import { IAccountIdentity } from '../../models/account'
-import { ICustomRepositoryGroups } from '../../lib/custom-repository-groups'
+import {
+  DefaultRepositoryGroupName,
+  ICustomRepositoryGroups,
+  getRepositoryGroupOrder,
+} from '../../lib/custom-repository-groups'
 
 export type RepositoryListGroup =
   | {
@@ -31,6 +35,8 @@ export type RepositoryListGroup =
   | {
       /** Every repository not in a custom group, when not grouping by owner. */
       kind: 'default'
+      /** Position of the group in the user's ordering. */
+      index: number
     }
   | ({
       /** Undefined preserves the old heading; null labels it Unassociated. */
@@ -46,11 +52,11 @@ const getBaseGroupKey = (group: RepositoryListGroup) => {
   switch (kind) {
     case 'recent':
       return `0:recent`
+    // Custom groups and Default share one ordering, set by the user. '0a'
+    // sorts after '0:' (recent) and before '1:' (dotcom).
     case 'custom':
-      // '0a' sorts after '0:' (recent) and before '1:' (dotcom).
-      return `0a:custom:${String(group.index).padStart(6, '0')}`
     case 'default':
-      return `0b:default`
+      return `0a:group:${String(group.index).padStart(6, '0')}`
     case 'dotcom':
       return `1:dotcom:${group.owner.login}`
     case 'enterprise':
@@ -159,6 +165,11 @@ export function groupRepositories(
   const recentSet = includeRecentGroup ? new Set(recentRepositories) : undefined
   const groups = new Map<string, RepoGroupItem>()
   const multiAccountEndpoints = getMultiAccountEndpoints(repositories, accounts)
+  const order = getRepositoryGroupOrder(customGroups)
+  const defaultGroup: RepositoryListGroup = {
+    kind: 'default',
+    index: order.indexOf(DefaultRepositoryGroupName),
+  }
 
   const addToGroup = (group: RepositoryListGroup, repo: Repositoryish) => {
     const key = getGroupKey(group)
@@ -179,14 +190,16 @@ export function groupRepositories(
     const customName =
       repo instanceof Repository ? customGroups.assignments[repo.id] : undefined
     const customIndex =
-      customName === undefined ? -1 : customGroups.groups.indexOf(customName)
+      customName === undefined || customName === DefaultRepositoryGroupName
+        ? -1
+        : order.indexOf(customName)
 
     addToGroup(
       customName !== undefined && customIndex !== -1
         ? { kind: 'custom', name: customName, index: customIndex }
         : groupByOwner
         ? getGroupForRepository(repo, multiAccountEndpoints)
-        : { kind: 'default' },
+        : defaultGroup,
       repo
     )
   }

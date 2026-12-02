@@ -7,10 +7,15 @@ import { getObject, setObject } from './local-storage'
  * Stored in localStorage so no database migration is needed.
  */
 export interface ICustomRepositoryGroups {
-  /** Group names, in display order. */
+  /**
+   * Group names, in display order. May hold DefaultRepositoryGroupName to
+   * place the Default group; without it Default comes last.
+   */
   readonly groups: ReadonlyArray<string>
   /** Repository id → group name. */
   readonly assignments: { readonly [repositoryId: string]: string }
+  /** Names of the groups shown collapsed (Default included). */
+  readonly collapsed?: ReadonlyArray<string>
 }
 
 /**
@@ -40,6 +45,30 @@ export function getCustomRepositoryGroups(): ICustomRepositoryGroups {
     return Empty
   }
   return stored
+}
+
+/** The user's own groups, without the Default placeholder. */
+export function getCustomGroupNames(
+  value: ICustomRepositoryGroups
+): ReadonlyArray<string> {
+  return value.groups.filter(g => g !== DefaultRepositoryGroupName)
+}
+
+/** Every group in display order, Default included. */
+export function getRepositoryGroupOrder(
+  value: ICustomRepositoryGroups
+): ReadonlyArray<string> {
+  return value.groups.includes(DefaultRepositoryGroupName)
+    ? value.groups
+    : [...value.groups, DefaultRepositoryGroupName]
+}
+
+/** Whether a group (Default included) is shown collapsed. */
+export function isRepositoryGroupCollapsed(
+  value: ICustomRepositoryGroups,
+  name: string
+) {
+  return value.collapsed?.includes(name) ?? false
 }
 
 function save(value: ICustomRepositoryGroups) {
@@ -78,12 +107,13 @@ export function renameCustomRepositoryGroup(oldName: string, newName: string) {
   if (oldName === newName || current.groups.includes(newName)) {
     return
   }
-  const groups = current.groups.map(g => (g === oldName ? newName : g))
+  const rename = (g: string) => (g === oldName ? newName : g)
+  const groups = current.groups.map(rename)
   const assignments: { [id: string]: string } = {}
   for (const [id, g] of Object.entries(current.assignments)) {
-    assignments[id] = g === oldName ? newName : g
+    assignments[id] = rename(g)
   }
-  save({ groups, assignments })
+  save({ groups, assignments, collapsed: current.collapsed?.map(rename) })
 }
 
 /** Delete a group; its repositories return to their default groups. */
@@ -95,19 +125,37 @@ export function deleteCustomRepositoryGroup(name: string) {
       assignments[id] = g
     }
   }
-  save({ groups: current.groups.filter(g => g !== name), assignments })
+  save({
+    groups: current.groups.filter(g => g !== name),
+    assignments,
+    collapsed: current.collapsed?.filter(g => g !== name),
+  })
 }
 
-/** Move a group up (-1) or down (+1) in display order. */
-export function moveCustomRepositoryGroup(name: string, delta: -1 | 1) {
+/**
+ * Move a group (Default included) up (-1) or down (+1) in display order.
+ */
+export function moveRepositoryGroup(name: string, delta: -1 | 1) {
   const current = getCustomRepositoryGroups()
-  const from = current.groups.indexOf(name)
+  const groups = [...getRepositoryGroupOrder(current)]
+  const from = groups.indexOf(name)
   const to = from + delta
-  if (from === -1 || to < 0 || to >= current.groups.length) {
+  if (from === -1 || to < 0 || to >= groups.length) {
     return
   }
-  const groups = [...current.groups]
   groups.splice(from, 1)
   groups.splice(to, 0, name)
   save({ ...current, groups })
+}
+
+/** Collapse an expanded group (Default included), or expand a collapsed one. */
+export function toggleRepositoryGroupCollapsed(name: string) {
+  const current = getCustomRepositoryGroups()
+  const collapsed = current.collapsed ?? []
+  save({
+    ...current,
+    collapsed: collapsed.includes(name)
+      ? collapsed.filter(g => g !== name)
+      : [...collapsed, name],
+  })
 }

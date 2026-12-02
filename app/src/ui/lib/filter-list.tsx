@@ -36,6 +36,12 @@ export interface IFilterListGroup<
   /** Whether to render this group's header. Defaults to true. */
   readonly showHeader?: boolean
 
+  /**
+   * Keep the group's header when it has no items, as long as no filter is
+   * applied (used for collapsed groups). Defaults to false.
+   */
+  readonly keepWhenEmpty?: boolean
+
   /** The items in the group. */
   readonly items: ReadonlyArray<Item>
 }

@@ -719,7 +719,7 @@ function createStateUpdate<T extends IFilterListItem, GroupIdentifier>(
           item,
         }))
 
-    if (!items.length) {
+    if (!items.length && !(group.keepWhenEmpty && !filter)) {
       continue
     }
 
