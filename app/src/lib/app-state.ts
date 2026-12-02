@@ -342,6 +342,9 @@ export interface IAppState {
   /** Whether to show the worktree dropdown even without linked worktrees. */
   readonly alwaysShowWorktreeList: boolean
 
+  /** Whether commits naming an AI tool as co-author are refused. */
+  readonly blockAICoAuthorCommits: boolean
+
   /**
    * A map keyed on a user account (GitHub.com or GitHub Enterprise)
    * containing an object with repositories that the authenticated

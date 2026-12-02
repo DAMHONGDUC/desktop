@@ -1,4 +1,5 @@
 import { storePushAfterCommit } from './helpers/commit-push-storage'
+import { findAICoAuthors } from '../ai-co-author'
 import { verifyRepositoryGitSpawnFence } from '../git/repository-operation'
 import { AssistedCommitCoordinator } from '../assisted-commit/coordinator'
 import { recordAssistedCommitMetric } from '../assisted-commit/metrics'
@@ -631,6 +632,7 @@ export const showDiffCheckMarksDefault = true
 export const showDiffCheckMarksKey = 'diff-check-marks-visible'
 
 const alwaysShowWorktreeListKey = 'always-show-worktree-list'
+const blockAICoAuthorCommitsKey = 'block-ai-co-author-commits'
 
 const commitMessageGenerationDisclaimerLastSeenKey =
   'commit-message-generation-disclaimer-last-seen'
@@ -811,6 +813,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
   private showDiffCheckMarks: boolean = showDiffCheckMarksDefault
   private alwaysShowWorktreeList: boolean = false
+  private blockAICoAuthorCommits: boolean = true
 
   private preferAbsoluteDates: boolean = false
 
@@ -1505,6 +1508,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       underlineLinks: this.underlineLinks,
       showDiffCheckMarks: this.showDiffCheckMarks,
       alwaysShowWorktreeList: this.alwaysShowWorktreeList,
+      blockAICoAuthorCommits: this.blockAICoAuthorCommits,
       preferAbsoluteDates: this.preferAbsoluteDates,
       updateState: updateStore.state,
       commitMessageGenerationDisclaimerLastSeen:
@@ -2732,6 +2736,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       accounts.some(account => this.accountsStore.isRefreshable(account))
     )
     this.alwaysShowWorktreeList = getBoolean(alwaysShowWorktreeListKey, false)
+    this.blockAICoAuthorCommits = getBoolean(blockAICoAuthorCommitsKey, true)
 
     this.updateRepositorySelectionAfterRepositoriesChanged()
 
@@ -4016,6 +4021,29 @@ export class AppStore extends TypedBaseStore<IAppState> {
       this.isWorktreeMoving(repository)
     ) {
       return false
+    }
+
+    if (this.blockAICoAuthorCommits) {
+      const aiCoAuthors = findAICoAuthors(
+        context.summary,
+        context.description,
+        context.trailers
+      )
+      if (aiCoAuthors.length > 0) {
+        log.info(
+          `[AppStore._commitIncludedChanges] blocked, AI co-authors: ${aiCoAuthors.join(
+            ', '
+          )}`
+        )
+        this.emitError(
+          new Error(
+            `This commit names an AI tool as co-author (${aiCoAuthors.join(
+              ', '
+            )}). Remove the Co-Authored-By line, or turn off "Block AI co-author commits" in the toolbar's settings.`
+          )
+        )
+        return false
+      }
     }
     await this.assistedCommits.readers.read(
       repository,
@@ -12787,6 +12815,15 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   /** This shouldn't be called directly. See 'Dispatcher'. */
+  /** This shouldn't be called directly. See 'Dispatcher'. */
+  public _setBlockAICoAuthorCommits(block: boolean) {
+    if (block !== this.blockAICoAuthorCommits) {
+      this.blockAICoAuthorCommits = block
+      setBoolean(blockAICoAuthorCommitsKey, block)
+      this.emitUpdate()
+    }
+  }
+
   public _setAlwaysShowWorktreeList(alwaysShowWorktreeList: boolean) {
     if (alwaysShowWorktreeList !== this.alwaysShowWorktreeList) {
       this.alwaysShowWorktreeList = alwaysShowWorktreeList

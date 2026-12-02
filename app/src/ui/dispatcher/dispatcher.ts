@@ -4475,6 +4475,11 @@ export class Dispatcher {
   }
 
   /** Set whether the worktree list is shown even without linked worktrees. */
+  /** Refuse, or allow, commits naming an AI tool as co-author. */
+  public setBlockAICoAuthorCommits(block: boolean) {
+    return this.appStore._setBlockAICoAuthorCommits(block)
+  }
+
   public setAlwaysShowWorktreeList(alwaysShowWorktreeList: boolean) {
     return this.appStore._setAlwaysShowWorktreeList(alwaysShowWorktreeList)
   }
