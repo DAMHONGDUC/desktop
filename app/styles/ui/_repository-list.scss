@@ -88,7 +88,7 @@
 
   // Custom groups and the system Default group share one quiet band: a
   // faint wash of the group's accent and a thin accent bar on the left.
-  // Only the accent differs: blue for custom groups, gray for Default.
+  // Only the accent differs: green for custom groups, yellow for Default.
   .custom-group-header,
   .default-group-header {
     color: var(--text-color);
@@ -104,7 +104,7 @@
   }
 
   .default-group-header {
-    --group-accent: var(--text-secondary-color);
+    --group-accent: var(--status-pending-color);
   }
 
   // A header that collapses its group on click and reorders by dragging:
