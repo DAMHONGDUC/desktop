@@ -98,9 +98,10 @@ body.theme-dark {
   --skeleton-background-gradient: -webkit-linear-gradient(left, rgba(36, 41, 46, 0) 0%, rgba(36, 41, 46, 0.5) 50%, rgba(36, 41, 46, 0) 100%);
 
   /**
-   * Border color for boxes.
+   * Border color for boxes. A step lighter than the panels it separates so
+   * dividers (sidebar, toolbar, commit form) stand out on the dark theme.
    */
-  --box-border-color: #141414;
+  --box-border-color: #{mix($gray-800, $gray-700, 50%)};
 
   // slightly lighter of gray-500 to get 3:1 contrast ratio against
   // --box-alt-background-color
