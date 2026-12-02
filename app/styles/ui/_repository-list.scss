@@ -86,25 +86,46 @@
     margin-top: 16px;
   }
 
-  // Custom groups and the system Default group share one quiet band: a
-  // faint wash of the group's accent and a thin accent bar on the left.
-  // Only the accent differs: green for custom groups, yellow for Default.
+  // Custom groups and the system Default group share one band, filled
+  // solid with the group's accent (the selected repository gets the fading
+  // wash instead, see below). Only the colors differ: green with white text
+  // for custom groups, yellow with dark text for Default.
   .custom-group-header,
   .default-group-header {
-    color: var(--text-color);
+    color: var(--group-on-accent);
     font-size: 13px;
     font-weight: var(--font-weight-semibold);
     padding-left: calc(var(--spacing) + 2px);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--group-accent) 22%, transparent), color-mix(in srgb, var(--group-accent) 6%, transparent));
-    box-shadow: inset 2px 0 0 var(--group-accent);
+    background-color: var(--group-accent);
   }
 
   .custom-group-header {
     --group-accent: var(--status-success-color);
+    --group-on-accent: #{$white};
   }
 
   .default-group-header {
     --group-accent: var(--status-pending-color);
+    --group-on-accent: #{$gray-900};
+  }
+
+  // The selected repository: a wash of the selection color fading to the
+  // right, with a solid bar on the left, instead of a solid fill. It keeps
+  // the normal text color, which reads on the wash in both themes.
+  .list-item.selected,
+  .list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
+    --text-color: inherit;
+    --text-secondary-color: inherit;
+    --selected-accent: var(--box-selected-active-background-color);
+
+    color: var(--text-color);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--selected-accent) 30%, transparent), color-mix(in srgb, var(--selected-accent) 6%, transparent));
+    box-shadow: inset 3px 0 0 var(--selected-accent);
+  }
+
+  // Stronger while the list has focus.
+  .list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--selected-accent) 50%, transparent), color-mix(in srgb, var(--selected-accent) 10%, transparent));
   }
 
   // A header that collapses its group on click and reorders by dragging:
@@ -145,14 +166,14 @@
       border-radius: 8px;
       font-size: var(--font-size-sm);
       font-weight: normal;
-      color: var(--text-secondary-color);
-      background-color: color-mix(in srgb, var(--group-accent) 18%, transparent);
+      color: inherit;
+      background-color: rgba(0, 0, 0, 0.18);
     }
 
     .group-chevron {
       flex-shrink: 0;
       margin-left: auto;
-      color: var(--text-secondary-color);
+      opacity: 0.8;
     }
 
     // Collapsed: the chevron points right.
@@ -167,11 +188,11 @@
 
     // Where a dragged header will land: a line above or below this one.
     &.drop-before {
-      box-shadow: inset 2px 0 0 var(--group-accent), inset 0 2px 0 var(--status-success-color);
+      box-shadow: inset 0 2px 0 var(--text-color);
     }
 
     &.drop-after {
-      box-shadow: inset 2px 0 0 var(--group-accent), inset 0 -2px 0 var(--status-success-color);
+      box-shadow: inset 0 -2px 0 var(--text-color);
     }
   }
 
