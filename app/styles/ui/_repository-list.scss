@@ -88,7 +88,7 @@
 
   // Custom groups and the system Default group share one band, filled
   // solid with the group's accent (the selected repository gets the fading
-  // wash instead, see below). Only the colors differ: green with white text
+  // wash instead, see below). Only the colors differ: GitHub blue with white text
   // for custom groups, yellow with dark text for Default.
   .custom-group-header,
   .default-group-header {
@@ -100,7 +100,7 @@
   }
 
   .custom-group-header {
-    --group-accent: var(--status-success-color);
+    --group-accent: #{$blue};
     --group-on-accent: #{$white};
   }
 
