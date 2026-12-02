@@ -102,7 +102,9 @@
   .filter-list .filter-field-row {
     margin: 0 0 6px;
     padding: 8px var(--spacing);
-    border-top: 1px solid var(--group-divider-color);
+    // 2px, lining up with the line beside it: the toolbar's bottom border
+    // plus the top border of the view below it.
+    border-top: 2px solid var(--group-divider-color);
     border-bottom: 1px solid var(--group-divider-color);
   }
 
