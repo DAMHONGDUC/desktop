@@ -1,6 +1,9 @@
 import { TokenStore } from '../stores'
+import { usesDevelopmentCredentialKeys } from '../release-data'
 
-const appName = __DEV__ ? 'GitHub Desktop Dev' : 'GitHub Desktop'
+const appName = usesDevelopmentCredentialKeys()
+  ? 'GitHub Desktop Dev'
+  : 'GitHub Desktop'
 
 export function getSSHCredentialStoreKey(name: string) {
   return `${appName} - ${name}`

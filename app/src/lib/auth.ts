@@ -1,4 +1,5 @@
 import { Account } from '../models/account'
+import { usesDevelopmentCredentialKeys } from './release-data'
 
 /** Get the auth key for the user. */
 export function getKeyForAccount(account: Account): string {
@@ -7,7 +8,9 @@ export function getKeyForAccount(account: Account): string {
 
 /** Get the auth key for the endpoint. */
 export function getKeyForEndpoint(endpoint: string): string {
-  const appName = __DEV__ ? 'GitHub Desktop Dev' : 'GitHub'
+  const appName = usesDevelopmentCredentialKeys()
+    ? 'GitHub Desktop Dev'
+    : 'GitHub'
 
   return `${appName} - ${endpoint}`
 }

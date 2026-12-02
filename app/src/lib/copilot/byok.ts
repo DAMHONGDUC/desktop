@@ -1,6 +1,7 @@
 import { isIPv4 } from 'net'
 import { TokenStore } from '../stores/token-store'
 import type { ReasoningEffort } from '../stores/copilot-store'
+import { usesDevelopmentCredentialKeys } from '../release-data'
 
 /** Provider type understood by the Copilot SDK BYOK config. */
 export type BYOKProviderType = 'openai' | 'azure' | 'anthropic'
@@ -62,7 +63,7 @@ export interface IBYOKProvider {
 
 const ProvidersStorageKey = 'copilot-byok-providers'
 const TokenStoreKey = `${
-  __DEV__ ? 'GitHub Desktop Dev' : 'GitHub Desktop'
+  usesDevelopmentCredentialKeys() ? 'GitHub Desktop Dev' : 'GitHub Desktop'
 } - Copilot BYOK provider`
 
 /**
