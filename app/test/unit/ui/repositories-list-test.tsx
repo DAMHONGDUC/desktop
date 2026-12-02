@@ -60,7 +60,6 @@ function props(
     repositories,
     accounts,
     selectedRepository: null,
-    recentRepositories: [],
     localRepositoryStateLookup: new Map(),
     onSelectionChanged: () => {},
     askForConfirmationOnRemoveRepository: false,

@@ -50,7 +50,6 @@ const BlankSlateImage = encodePathAsUrl(__dirname, 'static/empty-no-repo.svg')
 interface IRepositoriesListProps {
   readonly selectedRepository: Repositoryish | null
   readonly repositories: ReadonlyArray<Repositoryish>
-  readonly recentRepositories: ReadonlyArray<number>
 
   /** A cache of the latest repository state values, keyed by the repository id */
   readonly localRepositoryStateLookup: ReadonlyMap<
@@ -155,6 +154,12 @@ function findMatchingListItem(
 
   return null
 }
+
+/**
+ * The list leaves out the Recent group: each repository shows once, in its
+ * own group. A constant keeps getRepositoryGroups' memoization working.
+ */
+const NoRecentRepositories: ReadonlyArray<number> = []
 
 /** The list of user-added repositories. */
 export class RepositoriesList extends React.Component<
@@ -527,7 +532,7 @@ export class RepositoriesList extends React.Component<
     const groups = this.getRepositoryGroups(
       this.props.repositories,
       this.props.localRepositoryStateLookup,
-      this.props.recentRepositories,
+      NoRecentRepositories,
       this.props.accounts,
       this.state.customGroups,
       this.state.submoduleParents
