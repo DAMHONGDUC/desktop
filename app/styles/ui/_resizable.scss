@@ -19,11 +19,5 @@
     // remove button styles
     background: none;
     border: none;
-
-    // Light up the divider under the pointer so it reads as draggable.
-    &:hover,
-    &:focus-visible {
-      background: linear-gradient(90deg, transparent 2px, var(--box-border-accent-color) 2px, var(--box-border-accent-color) 4px, transparent 4px);
-    }
   }
 }
