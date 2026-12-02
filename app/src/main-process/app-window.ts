@@ -474,8 +474,9 @@ export class AppWindow {
   }
 
   /**
-   * Size the window to two thirds of its screen's work area, each way (no
-   * smaller than its minimum), and center it there.
+   * Size the window to 75% of its screen's work area across and 85% down
+   * (a git client wants height for diffs and file lists), no smaller than
+   * its minimum, and center it there.
    */
   public fitWindowToScreen() {
     if (this.window.isFullScreen()) {
@@ -486,8 +487,8 @@ export class AppWindow {
     }
 
     const area = screen.getDisplayMatching(this.window.getBounds()).workArea
-    const width = Math.max(this.minWidth, Math.round((area.width * 2) / 3))
-    const height = Math.max(this.minHeight, Math.round((area.height * 2) / 3))
+    const width = Math.max(this.minWidth, Math.round(area.width * 0.75))
+    const height = Math.max(this.minHeight, Math.round(area.height * 0.85))
     this.window.setBounds({
       x: area.x + Math.round((area.width - width) / 2),
       y: area.y + Math.round((area.height - height) / 2),
