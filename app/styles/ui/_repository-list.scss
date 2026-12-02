@@ -13,6 +13,9 @@
    */
   min-width: inherit;
 
+  // Lines between the filter row and the groups, and between groups.
+  --group-divider-color: color-mix(in srgb, var(--text-secondary-color) 35%, transparent);
+
   /**
    * Container for repository list items in the sidebar
    *
@@ -89,7 +92,14 @@
   // A divider across the middle of that gap, drawn on the list row so it
   // spans the list's full width (the band itself clips anything outside it).
   .list-item:has(> .list-item-content-wrapper > .group-gap) {
-    background: linear-gradient(color-mix(in srgb, var(--text-secondary-color) 35%, transparent), color-mix(in srgb, var(--text-secondary-color) 35%, transparent)) 0 7px / 100% 1px no-repeat;
+    background: linear-gradient(var(--group-divider-color), var(--group-divider-color)) 0 7px / 100% 1px no-repeat;
+  }
+
+  // The same divider under the filter and Add row, above the first group.
+  .filter-field-row {
+    margin: 0 0 var(--spacing-half);
+    padding: var(--spacing);
+    border-bottom: 1px solid var(--group-divider-color);
   }
 
   // Custom groups and the system Default group share one band, filled
