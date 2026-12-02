@@ -113,7 +113,7 @@ export class ToolbarSettingsDropdown extends React.Component<
           <span className="toolbar-settings-label">
             {__DARWIN__ ? 'Reset Toolbar Layout' : 'Reset toolbar layout'}
           </span>
-          <Octicon className="toolbar-settings-icon" symbol={octicons.undo} />
+          <Octicon className="toolbar-settings-icon" symbol={octicons.sync} />
         </button>
       </div>
     )
