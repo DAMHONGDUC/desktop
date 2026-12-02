@@ -23,8 +23,10 @@
    * representing the repository type (local, private, public, fork)
    * and one <div class='name'> holding the repository name.
    */
+  // Half the usual padding: the other half is the row highlight's inset
+  // (see .list-item below), keeping icons where they were.
   .repository-list-item {
-    padding: 0 var(--spacing);
+    padding: 0 var(--spacing-half);
 
     // Layout the icon and repository name horizontally
     display: flex;
@@ -147,6 +149,14 @@
       align-self: stretch;
     }
 
+    // Repository rows' hover and selection are rounded pills inset from the
+    // list's edges, both the same size.
+    &:not(.not-selectable) > .list-item-content-wrapper {
+      margin-left: var(--spacing-half);
+      margin-right: var(--spacing-half);
+      border-radius: var(--border-radius);
+    }
+
     &:not(.not-selectable):hover {
       background: none;
 
@@ -156,11 +166,9 @@
     }
   }
 
-  // The selected repository: a soft pill of the selection color, inset from
-  // the list's edges and rounded, with a bold name and an icon in the
-  // selection color. Unlike a group band it doesn't fade, so the two don't
-  // read alike. The pill's inset comes off the item's padding, keeping the
-  // name lined up with the rows around it.
+  // The selected repository: a soft pill of the selection color, the same
+  // size as the hover, with a bold name and an icon in the selection color.
+  // Unlike a group band it doesn't fade, so the two don't read alike.
   .list-item.selected,
   .list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
     --text-color: inherit;
@@ -171,15 +179,10 @@
     background: none;
 
     > .list-item-content-wrapper {
-      margin-left: var(--spacing-half);
-      margin-right: var(--spacing-half);
-      border-radius: var(--border-radius);
       background: color-mix(in srgb, var(--selected-accent) 22%, transparent);
     }
 
     .repository-list-item {
-      padding: 0 var(--spacing-half);
-
       .name {
         font-weight: var(--font-weight-semibold);
       }
