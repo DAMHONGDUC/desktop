@@ -39,10 +39,14 @@ import {
   DefaultRepositoryGroupName,
   addRepositoryToGroup,
   deleteCustomRepositoryGroup,
+  getCustomGroupNames,
   getCustomRepositoryGroups,
-  moveCustomRepositoryGroup,
+  getRepositoryGroupOrder,
+  isRepositoryGroupCollapsed,
+  moveRepositoryGroup,
   onCustomRepositoryGroupsChanged,
   removeRepositoryFromGroup,
+  toggleRepositoryGroupCollapsed,
 } from '../../lib/custom-repository-groups'
 
 const BlankSlateImage = encodePathAsUrl(__dirname, 'static/empty-no-repo.svg')
@@ -208,6 +212,43 @@ export class RepositoriesList extends React.Component<
    */
   private getSelectedListItem = memoizeOne(findMatchingListItem)
 
+  /**
+   * Empty the collapsed groups, keeping their headers, and count every
+   * group's repositories for the collapsed headers. Filtering shows every
+   * group in full.
+   */
+  private collapseGroups = memoizeOne(
+    (
+      groups: ReadonlyArray<
+        IFilterListGroup<IRepositoryListItem, RepositoryListGroup>
+      >,
+      customGroups: ICustomRepositoryGroups,
+      filtering: boolean
+    ) => {
+      this.groupItemCounts = new Map(
+        groups.map(g => [getGroupKey(g.identifier), g.items.length])
+      )
+      if (filtering) {
+        return groups
+      }
+      return groups.map(g => {
+        const id = g.identifier
+        const name =
+          id.kind === 'custom'
+            ? id.name
+            : id.kind === 'default'
+            ? DefaultRepositoryGroupName
+            : null
+        return name !== null && isRepositoryGroupCollapsed(customGroups, name)
+          ? { ...g, items: [], keepWhenEmpty: true }
+          : g
+      })
+    }
+  )
+
+  /** Repository count per group key, for collapsed headers. */
+  private groupItemCounts: ReadonlyMap<string, number> = new Map()
+
   /** Key of the topmost group, which gets no gap above it. Set in render. */
   private firstGroupKey: string | null = null
 
@@ -368,25 +409,11 @@ export class RepositoriesList extends React.Component<
         ? ' group-gap'
         : ''
 
-    if (group.kind === 'custom') {
-      // Custom groups get an accent-tinted band (see _repository-list.scss);
-      // right-click opens the group menu.
-      return (
-        <div
-          key={key}
-          className={'filter-list-group-header custom-group-header' + gap}
-          onContextMenu={this.onCustomGroupHeaderContextMenu(group.name)}
-        >
-          <TooltippedContent
-            className="custom-group-label"
-            tooltip={label}
-            onlyWhenOverflowed={true}
-            tagName="div"
-          >
-            {label}
-          </TooltippedContent>
-        </div>
-      )
+    if (
+      this.props.filterText.length === 0 &&
+      (group.kind === 'custom' || group.kind === 'default')
+    ) {
+      return this.renderUserGroupHeader(group, label, key, gap)
     }
 
     return (
@@ -394,6 +421,7 @@ export class RepositoriesList extends React.Component<
         key={key}
         className={
           'filter-list-group-header' +
+          (group.kind === 'custom' ? ' custom-group-header' : '') +
           (group.kind === 'default' ? ' default-group-header' : '') +
           gap
         }
@@ -406,13 +434,140 @@ export class RepositoriesList extends React.Component<
     )
   }
 
-  private onCustomGroupHeaderContextMenu =
-    (name: string) => (event: React.MouseEvent<HTMLElement>) => {
-      event.preventDefault()
-      event.stopPropagation()
-      const { groups } = this.state.customGroups
-      const index = groups.indexOf(name)
-      const items: IMenuItem[] = [
+  /**
+   * The header of a custom group or Default: click it to collapse or expand
+   * the group, use the arrows on hover (or the context menu) to reorder.
+   */
+  private renderUserGroupHeader(
+    group: RepositoryListGroup & { kind: 'custom' | 'default' },
+    label: string,
+    key: string,
+    gap: string
+  ) {
+    const { customGroups } = this.state
+    const name =
+      group.kind === 'custom' ? group.name : DefaultRepositoryGroupName
+    const collapsed = isRepositoryGroupCollapsed(customGroups, name)
+    const order = getRepositoryGroupOrder(customGroups)
+    const index = order.indexOf(name)
+    const count = this.groupItemCounts.get(key) ?? 0
+
+    return (
+      <div
+        key={key}
+        className={
+          'filter-list-group-header repository-group-header' +
+          (group.kind === 'custom'
+            ? ' custom-group-header'
+            : ' default-group-header') +
+          (collapsed ? ' collapsed' : '') +
+          gap
+        }
+        data-group={name}
+        onContextMenu={this.onGroupHeaderContextMenu}
+      >
+        <button
+          className="group-toggle"
+          tabIndex={-1}
+          aria-expanded={!collapsed}
+          data-group={name}
+          onClick={this.onGroupToggleClick}
+        >
+          <Octicon
+            className="group-chevron"
+            symbol={collapsed ? octicons.chevronRight : octicons.chevronDown}
+          />
+          <TooltippedContent
+            className="custom-group-label"
+            tooltip={label}
+            onlyWhenOverflowed={true}
+            tagName="span"
+          >
+            {label}
+          </TooltippedContent>
+          {collapsed && <span className="group-count">{count}</span>}
+        </button>
+        <span className="group-move">
+          <button
+            tabIndex={-1}
+            aria-label="Move group up"
+            disabled={index <= 0}
+            data-group={name}
+            data-delta="-1"
+            onClick={this.onGroupMoveClick}
+          >
+            <Octicon symbol={octicons.arrowUp} />
+          </button>
+          <button
+            tabIndex={-1}
+            aria-label="Move group down"
+            disabled={index === -1 || index >= order.length - 1}
+            data-group={name}
+            data-delta="1"
+            onClick={this.onGroupMoveClick}
+          >
+            <Octicon symbol={octicons.arrowDown} />
+          </button>
+        </span>
+      </div>
+    )
+  }
+
+  private onGroupToggleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation()
+    const name = event.currentTarget.dataset.group
+    if (name !== undefined) {
+      toggleRepositoryGroupCollapsed(name)
+    }
+  }
+
+  private onGroupMoveClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation()
+    const { group, delta } = event.currentTarget.dataset
+    if (group !== undefined && (delta === '-1' || delta === '1')) {
+      moveRepositoryGroup(group, delta === '-1' ? -1 : 1)
+    }
+  }
+
+  private onGroupHeaderContextMenu = (event: React.MouseEvent<HTMLElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const name = event.currentTarget.dataset.group
+    if (name === undefined) {
+      return
+    }
+    const { customGroups } = this.state
+    const order = getRepositoryGroupOrder(customGroups)
+    const index = order.indexOf(name)
+    const collapsed = isRepositoryGroupCollapsed(customGroups, name)
+    const isDefault = name === DefaultRepositoryGroupName
+
+    const items: IMenuItem[] = [
+      {
+        label: collapsed
+          ? __DARWIN__
+            ? 'Expand Group'
+            : 'Expand group'
+          : __DARWIN__
+          ? 'Collapse Group'
+          : 'Collapse group',
+        action: () => toggleRepositoryGroupCollapsed(name),
+      },
+      {
+        label: __DARWIN__ ? 'Move Group Up' : 'Move group up',
+        enabled: index > 0,
+        action: () => moveRepositoryGroup(name, -1),
+      },
+      {
+        label: __DARWIN__ ? 'Move Group Down' : 'Move group down',
+        enabled: index !== -1 && index < order.length - 1,
+        action: () => moveRepositoryGroup(name, 1),
+      },
+    ]
+
+    if (!isDefault) {
+      items.push(
+        { type: 'separator' },
         {
           label: __DARWIN__ ? 'Rename Group…' : 'Rename group…',
           action: () =>
@@ -422,25 +577,14 @@ export class RepositoriesList extends React.Component<
               groupName: name,
             }),
         },
-        { type: 'separator' },
-        {
-          label: __DARWIN__ ? 'Move Group Up' : 'Move group up',
-          enabled: index > 0,
-          action: () => moveCustomRepositoryGroup(name, -1),
-        },
-        {
-          label: __DARWIN__ ? 'Move Group Down' : 'Move group down',
-          enabled: index !== -1 && index < groups.length - 1,
-          action: () => moveCustomRepositoryGroup(name, 1),
-        },
-        { type: 'separator' },
         {
           label: __DARWIN__ ? 'Delete Group' : 'Delete group',
           action: () => deleteCustomRepositoryGroup(name),
-        },
-      ]
-      showContextualMenu(items)
+        }
+      )
     }
+    showContextualMenu(items)
+  }
 
   private onMoveToCustomGroup = (repository: Repository, group: string) =>
     addRepositoryToGroup(group, repository.id)
@@ -491,7 +635,7 @@ export class RepositoriesList extends React.Component<
       onShowWorktrees: this.onShowWorktrees,
       repository: item.repository,
       shellLabel: this.props.shellLabel,
-      customGroups: this.state.customGroups.groups,
+      customGroups: getCustomGroupNames(this.state.customGroups),
       currentCustomGroup: this.getCurrentCustomGroup(item.repository),
       onMoveToCustomGroup: this.onMoveToCustomGroup,
       onNewCustomGroup: this.onNewCustomGroup,
@@ -539,6 +683,11 @@ export class RepositoriesList extends React.Component<
     )
     this.firstGroupKey =
       groups.length > 0 ? getGroupKey(groups[0].identifier) : null
+    const shownGroups = this.collapseGroups(
+      groups,
+      this.state.customGroups,
+      this.props.filterText.length > 0
+    )
 
     // So there's two types of selection at play here. There's the repository
     // selection for the whole app and then there's the keyboard selection in
@@ -566,7 +715,7 @@ export class RepositoriesList extends React.Component<
           onItemClick={this.onItemClick}
           renderPostFilter={this.renderPostFilter}
           renderNoItems={this.renderNoItems}
-          groups={groups}
+          groups={shownGroups}
           invalidationProps={{
             repositories: this.props.repositories,
             filterText: this.props.filterText,
@@ -575,7 +724,7 @@ export class RepositoriesList extends React.Component<
             submoduleParents: this.state.submoduleParents,
           }}
           onItemContextMenu={this.onItemContextMenu}
-          getGroupAriaLabel={this.getGroupAriaLabelGetter(groups)}
+          getGroupAriaLabel={this.getGroupAriaLabelGetter(shownGroups)}
           getItemAriaLabel={this.getItemAriaLabel}
           onSelectionChanged={this.onSelectionChanged}
         />
