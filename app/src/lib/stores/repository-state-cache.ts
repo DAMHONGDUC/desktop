@@ -434,6 +434,8 @@ function getInitialRepositoryState(commitMode: CommitMode): IRepositoryState {
       showCoAuthoredBy: false,
       conflictState: null,
       stashEntry: null,
+      allStashEntries: [],
+      viewedStash: null,
       currentBranchProtected: false,
       currentRepoRulesInfo: new RepoRulesInfo(),
       fileListFilter: {

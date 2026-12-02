@@ -90,7 +90,13 @@ import { formatCommitMessage } from '../format-commit-message'
 import { GitAuthor } from '../../models/git-author'
 import { BaseStore } from './base-store'
 import { getStashes, getStashedFiles } from '../git/stash'
-import { IStashEntry, StashedChangesLoadStates } from '../../models/stash-entry'
+import { getAllStashes } from '../git/stash-list'
+import {
+  IStashEntry,
+  IStashListEntry,
+  StashedChangesLoadStates,
+  StashedFileChanges,
+} from '../../models/stash-entry'
 import { PullRequest } from '../../models/pull-request'
 import { IStatsStore } from '../stats'
 import { getTagsToPush, storeTagsToPush } from './helpers/tags-to-push-storage'
@@ -163,6 +169,18 @@ export class GitStore extends BaseStore {
   private _desktopStashEntries = new Map<string, IStashEntry>()
 
   private _stashEntryCount = 0
+
+  /** Every stash in the repository, newest first. */
+  private _allStashEntries: ReadonlyArray<IStashListEntry> = []
+
+  /** The stash opened from the stash manager, if any. */
+  private _viewedStashSha: string | null = null
+
+  /** The files of the viewed stash, once loaded. */
+  private _viewedStashFiles: {
+    readonly stashSha: string
+    readonly files: StashedFileChanges
+  } | null = null
 
   private _repository: Repository
 
@@ -1340,6 +1358,7 @@ export class GitStore extends BaseStore {
 
     this._desktopStashEntries = map
     this._stashEntryCount = stash.stashEntryCount
+    this._allStashEntries = await getAllStashes(this.repository)
     this.emitUpdate()
 
     this.loadFilesForCurrentStashEntry()
@@ -1357,6 +1376,59 @@ export class GitStore extends BaseStore {
 
   public get desktopStashEntries(): ReadonlyMap<string, IStashEntry> {
     return this._desktopStashEntries
+  }
+
+  /** Every stash in the repository, newest first. */
+  public get allStashEntries(): ReadonlyArray<IStashListEntry> {
+    return this._allStashEntries
+  }
+
+  /**
+   * The stash opened from the stash manager, with its files once loaded, or
+   * null when none is open or it no longer exists.
+   */
+  public get viewedStashEntry(): IStashListEntry | null {
+    const stashSha = this._viewedStashSha
+    const entry = this._allStashEntries.find(e => e.stashSha === stashSha)
+    if (entry === undefined) {
+      return null
+    }
+    const loaded = this._viewedStashFiles
+    return loaded !== null && loaded.stashSha === stashSha
+      ? { ...entry, files: loaded.files }
+      : entry
+  }
+
+  /**
+   * Open a stash from the stash manager, loading its files, or close it
+   * (null) to go back to the current branch's stash.
+   */
+  public async viewStash(stashSha: string | null): Promise<void> {
+    if (this._viewedStashSha === stashSha) {
+      return
+    }
+    this._viewedStashSha = stashSha
+    this.emitUpdate()
+
+    if (stashSha === null || this._viewedStashFiles?.stashSha === stashSha) {
+      return
+    }
+
+    this._viewedStashFiles = {
+      stashSha,
+      files: { kind: StashedChangesLoadStates.Loading },
+    }
+    const files = await getStashedFiles(this.repository, stashSha)
+
+    // Another stash may have been opened while these loaded.
+    if (this._viewedStashSha !== stashSha) {
+      return
+    }
+    this._viewedStashFiles = {
+      stashSha,
+      files: { kind: StashedChangesLoadStates.Loaded, files },
+    }
+    this.emitUpdate()
   }
 
   /** The total number of stash entries */

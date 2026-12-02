@@ -52,7 +52,7 @@ import { ApplicableTheme, ApplicationTheme } from '../ui/lib/application-theme'
 import { IAccountRepositories } from './stores/api-repositories-store'
 import { ManualConflictResolution } from '../models/manual-conflict-resolution'
 import { Banner } from '../models/banner'
-import { IStashEntry } from '../models/stash-entry'
+import { IStashEntry, IStashListEntry } from '../models/stash-entry'
 import { TutorialStep } from '../models/tutorial-step'
 import { UncommittedChangesStrategy } from '../models/uncommitted-changes-strategy'
 import { DragElement } from '../models/drag-drop'
@@ -871,6 +871,15 @@ export interface IChangesState {
    * if no stash exists for the current branch.
    */
   readonly stashEntry: IStashEntry | null
+
+  /** Every stash in the repository, newest first, for the stash manager. */
+  readonly allStashEntries: ReadonlyArray<IStashListEntry>
+
+  /**
+   * The stash opened from the stash manager, shown in the stash view
+   * instead of `stashEntry`, or `null` to show `stashEntry`.
+   */
+  readonly viewedStash: IStashListEntry | null
 
   /**
    * The current selection state in the Changes view. Can be either
