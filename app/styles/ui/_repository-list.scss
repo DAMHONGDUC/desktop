@@ -155,6 +155,16 @@
       color: var(--text-secondary-color);
     }
 
+    // Collapsed: the chevron points right.
+    &.collapsed .group-chevron {
+      transform: rotate(-90deg);
+    }
+
+    // The header being dragged dims while it's in the air.
+    &.dragging {
+      opacity: 0.45;
+    }
+
     // Where a dragged header will land: a line above or below this one.
     &.drop-before {
       box-shadow: inset 2px 0 0 var(--group-accent), inset 0 2px 0 var(--link-button-color);
@@ -162,6 +172,21 @@
 
     &.drop-after {
       box-shadow: inset 2px 0 0 var(--group-accent), inset 0 -2px 0 var(--link-button-color);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .repository-group-header {
+      transition: box-shadow 120ms ease-out, opacity 120ms ease-out;
+
+      .group-chevron {
+        transition: transform 160ms var(--easing-ease-out-quint);
+      }
+    }
+
+    // Rows of a group the user just expanded fade and slide in.
+    .repository-list-item.entering {
+      animation: group-row-in 180ms var(--easing-ease-out-quint) backwards;
     }
   }
 
@@ -312,5 +337,12 @@
 
   .change-indicator-wrapper {
     justify-content: unset;
+  }
+}
+
+@keyframes group-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
   }
 }

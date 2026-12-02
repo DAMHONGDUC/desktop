@@ -120,6 +120,8 @@ interface IRepositoriesListState {
     readonly name: string
     readonly position: 'before' | 'after'
   } | null
+  /** The group whose header is being dragged. */
+  readonly draggingGroup: string | null
 }
 
 const RowHeight = 29
@@ -258,6 +260,9 @@ export class RepositoriesList extends React.Component<
   /** The group whose header is being dragged, if any. */
   private draggedGroup: string | null = null
 
+  /** The group the user just expanded, whose rows fade in until `until`. */
+  private justExpanded: { name: string; until: number } | null = null
+
   /** Repository count per group key, for collapsed headers. */
   private groupItemCounts: ReadonlyMap<string, number> = new Map()
 
@@ -276,6 +281,7 @@ export class RepositoriesList extends React.Component<
       customGroups: getCustomRepositoryGroups(),
       submoduleParents: getSubmoduleParents(),
       groupDropTarget: null,
+      draggingGroup: null,
     }
   }
 
@@ -305,7 +311,20 @@ export class RepositoriesList extends React.Component<
         matches={matches}
         aheadBehind={item.aheadBehind}
         changedFilesCount={item.changedFilesCount}
+        entering={this.isInJustExpandedGroup(repository)}
       />
+    )
+  }
+
+  /** Whether a repository belongs to the group the user just expanded. */
+  private isInJustExpandedGroup(repository: Repositoryish) {
+    const expanded = this.justExpanded
+    if (expanded === null || Date.now() > expanded.until) {
+      return false
+    }
+    return (
+      (this.getCurrentCustomGroup(repository) ?? DefaultRepositoryGroupName) ===
+      expanded.name
     )
   }
 
@@ -458,7 +477,7 @@ export class RepositoriesList extends React.Component<
     key: string,
     gap: string
   ) {
-    const { customGroups, groupDropTarget } = this.state
+    const { customGroups, groupDropTarget, draggingGroup } = this.state
     const name =
       group.kind === 'custom' ? group.name : DefaultRepositoryGroupName
     const collapsed = isRepositoryGroupCollapsed(customGroups, name)
@@ -477,6 +496,7 @@ export class RepositoriesList extends React.Component<
             ? ' custom-group-header'
             : ' default-group-header') +
           (collapsed ? ' collapsed' : '') +
+          (draggingGroup === name ? ' dragging' : '') +
           drop +
           gap
         }
@@ -505,10 +525,8 @@ export class RepositoriesList extends React.Component<
             {label}
           </TooltippedContent>
           {collapsed && <span className="group-count">{count}</span>}
-          <Octicon
-            className="group-chevron"
-            symbol={collapsed ? octicons.chevronRight : octicons.chevronDown}
-          />
+          {/* One chevron, rotated when collapsed, so it can animate. */}
+          <Octicon className="group-chevron" symbol={octicons.chevronDown} />
         </button>
       </div>
     )
@@ -518,7 +536,15 @@ export class RepositoriesList extends React.Component<
     event.stopPropagation()
     const name = event.currentTarget.dataset.group
     if (name !== undefined) {
+      this.noteToggle(name)
       toggleRepositoryGroupCollapsed(name)
+    }
+  }
+
+  /** Before a group is toggled: if it's about to expand, fade its rows in. */
+  private noteToggle(name: string) {
+    if (isRepositoryGroupCollapsed(this.state.customGroups, name)) {
+      this.justExpanded = { name, until: Date.now() + 400 }
     }
   }
 
@@ -528,6 +554,7 @@ export class RepositoriesList extends React.Component<
       return
     }
     this.draggedGroup = name
+    this.setState({ draggingGroup: name })
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData(GroupDragType, name)
   }
@@ -575,8 +602,11 @@ export class RepositoriesList extends React.Component<
 
   private onGroupDragEnd = () => {
     this.draggedGroup = null
-    if (this.state.groupDropTarget !== null) {
-      this.setState({ groupDropTarget: null })
+    if (
+      this.state.groupDropTarget !== null ||
+      this.state.draggingGroup !== null
+    ) {
+      this.setState({ groupDropTarget: null, draggingGroup: null })
     }
   }
 
@@ -602,7 +632,10 @@ export class RepositoriesList extends React.Component<
           : __DARWIN__
           ? 'Collapse Group'
           : 'Collapse group',
-        action: () => toggleRepositoryGroupCollapsed(name),
+        action: () => {
+          this.noteToggle(name)
+          toggleRepositoryGroupCollapsed(name)
+        },
       },
       {
         label: __DARWIN__ ? 'Move Group Up' : 'Move group up',
@@ -774,6 +807,7 @@ export class RepositoriesList extends React.Component<
             customGroups: this.state.customGroups,
             submoduleParents: this.state.submoduleParents,
             groupDropTarget: this.state.groupDropTarget,
+            draggingGroup: this.state.draggingGroup,
           }}
           onItemContextMenu={this.onItemContextMenu}
           getGroupAriaLabel={this.getGroupAriaLabelGetter(shownGroups)}
