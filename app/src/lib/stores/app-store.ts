@@ -544,6 +544,10 @@ const defaultStashesButtonWidth: number = 150
 /** As narrow as the Stashes button goes: its icon and a short count. */
 const minimumStashesButtonWidth: number = 110
 const stashesButtonWidthConfigKey: string = 'stashes-button-width'
+/** The icon-only Reset Layout button at the toolbar's end. */
+const resetToolbarLayoutButtonWidth: number = 40
+/** How wide a reset makes the branch button at most; the rest goes last. */
+const maximumResetBranchDropdownWidth: number = 360
 
 const askToMoveToApplicationsFolderDefault: boolean = true
 const confirmRepoRemovalDefault: boolean = true
@@ -3001,7 +3005,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
       defaultBranchDropdownWidth +
       (showWorktreeDropdown ? defaultWorktreeDropdownWidth : 0) +
       submodulesReserve +
-      defaultStashesButtonWidth
+      defaultStashesButtonWidth +
+      resetToolbarLayoutButtonWidth
     const numButtons =
       3 + (showWorktreeDropdown ? 1 : 0) + (this.showSubmodulesButton ? 1 : 0)
 
@@ -3039,6 +3044,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     this.commitSummaryWidth = constrain(this.commitSummaryWidth, 100, filesMax)
     this.stashedFilesWidth = constrain(this.stashedFilesWidth, 100, filesMax)
+
+    // The Reset Layout button keeps its fixed width at the toolbar's end.
+    available -= resetToolbarLayoutButtonWidth
 
     // Allocate worktree first (highest priority), then branch, then
     // push-pull. The foldouts are laid out in this order, so the width
@@ -7658,6 +7666,76 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.updateResizableConstraints()
     this.emitUpdate()
 
+    return Promise.resolve()
+  }
+
+  /**
+   * Lay the toolbar out afresh for the window's width: the sidebar at about
+   * a fifth of the window, push/pull, stashes and worktree at their
+   * defaults, the branch button given the room left (branch names run
+   * long) up to a cap, and whatever remains to the last button, which
+   * fills it. The widths are saved, as a drag would save them.
+   */
+  public _resetToolbarLayout(): Promise<void> {
+    const showWorktree = this.isWorktreeDropdownVisible()
+    const total = window.innerWidth
+
+    const sidebar = Math.round(
+      Math.min(320, Math.max(defaultSidebarWidth, total * 0.22))
+    )
+    const fixed =
+      defaultPushPullButtonWidth +
+      defaultStashesButtonWidth +
+      (showWorktree ? defaultWorktreeDropdownWidth : 0) +
+      resetToolbarLayoutButtonWidth
+    // The last button (Submodules, else Stashes) fills what's left, so only
+    // the Submodules button needs room kept for it.
+    const fillerMin = this.showSubmodulesButton
+      ? minimumSubmodulesButtonWidth
+      : 0
+    const branch = Math.round(
+      Math.min(
+        maximumResetBranchDropdownWidth,
+        Math.max(
+          defaultBranchDropdownWidth,
+          total - sidebar - fixed - fillerMin
+        )
+      )
+    )
+
+    const widths: ReadonlyArray<[string, number]> = [
+      [sidebarWidthConfigKey, sidebar],
+      [branchDropdownWidthConfigKey, branch],
+      [pushPullButtonWidthConfigKey, defaultPushPullButtonWidth],
+      [stashesButtonWidthConfigKey, defaultStashesButtonWidth],
+      [worktreeDropdownWidthConfigKey, defaultWorktreeDropdownWidth],
+    ]
+    for (const [key, width] of widths) {
+      setNumber(key, width)
+    }
+
+    this.sidebarWidth = { ...this.sidebarWidth, value: sidebar }
+    this.branchDropdownWidth = { ...this.branchDropdownWidth, value: branch }
+    this.pushPullButtonWidth = {
+      ...this.pushPullButtonWidth,
+      value: defaultPushPullButtonWidth,
+    }
+    this.stashesButtonWidth = {
+      ...this.stashesButtonWidth,
+      value: defaultStashesButtonWidth,
+    }
+    this.worktreeDropdownWidth = {
+      ...this.worktreeDropdownWidth,
+      value: defaultWorktreeDropdownWidth,
+    }
+
+    // Narrow windows: the constraints shrink what doesn't fit.
+    this.updateResizableConstraints()
+    this.emitUpdate()
+
+    log.info(
+      `[AppStore._resetToolbarLayout] window ${total}: sidebar ${sidebar}, branch ${branch}`
+    )
     return Promise.resolve()
   }
 

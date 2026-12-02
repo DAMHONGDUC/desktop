@@ -1255,6 +1255,11 @@ export class Dispatcher {
     return this.appStore._resetSidebarWidth()
   }
 
+  /** Lay out the toolbar's buttons afresh for the window's width. */
+  public resetToolbarLayout(): Promise<void> {
+    return this.appStore._resetToolbarLayout()
+  }
+
   /**
    * Set the width of the commit summary column in the
    * history view to the given value.
