@@ -595,7 +595,7 @@ export class RepositoriesList extends React.Component<
     // repository yet we'll select the repository currently selected in the app.
     const selectedItem =
       this.state.selectedItem ??
-      this.getSelectedListItem(groups, this.props.selectedRepository)
+      this.getSelectedListItem(groups, this.getListedSelection())
 
     return (
       <div className="repository-list">
@@ -630,6 +630,30 @@ export class RepositoriesList extends React.Component<
         />
       </div>
     )
+  }
+
+  /**
+   * The repository to mark as selected in the list. A submodule opened from
+   * its parent isn't listed, so its top-level parent is marked instead.
+   */
+  private getListedSelection(): Repositoryish | null {
+    const { selectedRepository, repositories } = this.props
+    const { submoduleParents } = this.state
+    let current = selectedRepository
+    const seen = new Set<number>()
+    while (current !== null && !seen.has(current.id)) {
+      seen.add(current.id)
+      const parent = findSubmoduleParent(
+        current,
+        repositories,
+        submoduleParents
+      )
+      if (parent === null) {
+        break
+      }
+      current = parent
+    }
+    return current
   }
 
   private onSelectionChanged = (selectedItem: IRepositoryListItem | null) => {
