@@ -38,6 +38,9 @@ interface IRepositoryListItemContextMenuConfig {
   onMoveToCustomGroup?: (repository: Repository, group: string) => void
   onNewCustomGroup?: (repository: Repository) => void
   onRemoveFromCustomGroup?: (repository: Repository) => void
+  /** Paths of the repository's initialized submodules, relative to it. */
+  submodulePaths?: ReadonlyArray<string>
+  onOpenSubmodule?: (repository: Repository, submodulePath: string) => void
 }
 
 export const generateRepositoryListContextMenu = (
@@ -58,6 +61,7 @@ export const generateRepositoryListContextMenu = (
     ...buildAliasMenuItems(config),
     ...buildCustomGroupMenuItems(config),
     ...buildWorktreeMenuItems(config),
+    ...buildSubmoduleMenuItems(config),
     ...buildAccountMenuItems(config),
     ...buildRepositorySettingsMenuItems(config),
     {
@@ -180,6 +184,32 @@ const buildCustomGroupMenuItems = (
   })
 
   return [{ label: __DARWIN__ ? 'Move to Group' : 'Move to group', submenu }]
+}
+
+/** Open Submodule submenu, omitted when the repository has no submodules. */
+const buildSubmoduleMenuItems = (
+  config: IRepositoryListItemContextMenuConfig
+): ReadonlyArray<IMenuItem> => {
+  const { repository, submodulePaths, onOpenSubmodule } = config
+
+  if (
+    !(repository instanceof Repository) ||
+    submodulePaths === undefined ||
+    submodulePaths.length === 0 ||
+    onOpenSubmodule === undefined
+  ) {
+    return []
+  }
+
+  return [
+    {
+      label: __DARWIN__ ? 'Open Submodule' : 'Open submodule',
+      submenu: submodulePaths.map(path => ({
+        label: path,
+        action: () => onOpenSubmodule(repository, path),
+      })),
+    },
+  ]
 }
 
 const buildWorktreeMenuItems = (

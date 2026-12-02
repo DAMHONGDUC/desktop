@@ -22,6 +22,8 @@ import { PopupType } from '../../models/popup'
 import { encodePathAsUrl } from '../../lib/path'
 import { TooltippedContent } from '../lib/tooltipped-content'
 import memoizeOne from 'memoize-one'
+import * as Path from 'path'
+import { listSubmodules } from '../../lib/git/submodule'
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 import { generateRepositoryListContextMenu } from '../repositories-list/repository-list-item-context-menu'
 import { SectionFilterList } from '../lib/section-filter-list'
@@ -440,11 +442,13 @@ export class RepositoriesList extends React.Component<
     this.props.onSelectionChanged(item.repository)
   }
 
-  private onItemContextMenu = (
+  private onItemContextMenu = async (
     item: IRepositoryListItem,
     event: React.MouseEvent<HTMLDivElement>
   ) => {
     event.preventDefault()
+
+    const submodulePaths = await this.getSubmodulePaths(item.repository)
 
     const items = generateRepositoryListContextMenu({
       onRemoveRepository: this.props.onRemoveRepository,
@@ -469,9 +473,52 @@ export class RepositoriesList extends React.Component<
       onMoveToCustomGroup: this.onMoveToCustomGroup,
       onNewCustomGroup: this.onNewCustomGroup,
       onRemoveFromCustomGroup: this.onRemoveFromCustomGroup,
+      submodulePaths,
+      onOpenSubmodule: this.onOpenSubmodule,
     })
 
     showContextualMenu(items)
+  }
+
+  /** Initialized submodules of a repository, as paths relative to it. */
+  private async getSubmodulePaths(
+    repository: Repositoryish
+  ): Promise<ReadonlyArray<string>> {
+    if (!(repository instanceof Repository) || repository.missing) {
+      return []
+    }
+    try {
+      const submodules = await listSubmodules(repository)
+      return submodules.map(s => s.path)
+    } catch (e) {
+      log.error(`Could not list submodules of ${repository.path}`, e)
+      return []
+    }
+  }
+
+  /**
+   * Add the submodule as a repository (or find it if already added), put it
+   * in its parent's custom group if it has no group yet, and switch to it.
+   */
+  private onOpenSubmodule = async (
+    parent: Repository,
+    submodulePath: string
+  ) => {
+    const fullPath = Path.join(parent.path, submodulePath)
+    const [submodule] = await this.props.dispatcher.addRepositories([fullPath])
+    if (submodule === undefined) {
+      return
+    }
+
+    const parentGroup = this.getCurrentCustomGroup(parent)
+    if (
+      parentGroup !== undefined &&
+      this.getCurrentCustomGroup(submodule) === undefined
+    ) {
+      addRepositoryToGroup(parentGroup, submodule.id)
+    }
+
+    this.props.onSelectionChanged(submodule)
   }
 
   private getCurrentCustomGroup(repository: Repositoryish) {
