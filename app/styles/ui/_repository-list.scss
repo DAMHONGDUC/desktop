@@ -106,21 +106,13 @@
     --group-accent: var(--text-secondary-color);
   }
 
-  // A header that collapses its group on click and reorders on hover.
+  // A header that collapses its group on click and reorders by dragging:
+  // the name on the left, the chevron pushed to the right end.
   .repository-group-header {
     display: flex;
     align-items: center;
     padding-left: 2px;
-    padding-right: var(--spacing-half);
-
-    button {
-      border: none;
-      background: none;
-      color: inherit;
-      font: inherit;
-      padding: 0;
-      cursor: pointer;
-    }
+    padding-right: 0;
 
     .group-toggle {
       flex: 1;
@@ -129,13 +121,13 @@
       align-items: center;
       gap: var(--spacing-half);
       height: 100%;
-      padding-left: var(--spacing-half);
+      padding: 0 var(--spacing);
+      border: none;
+      background: none;
+      color: inherit;
+      font: inherit;
       text-align: left;
-    }
-
-    .group-chevron {
-      flex-shrink: 0;
-      color: var(--text-secondary-color);
+      cursor: pointer;
     }
 
     .custom-group-label {
@@ -155,31 +147,19 @@
       background-color: color-mix(in srgb, var(--group-accent) 18%, transparent);
     }
 
-    .group-move {
-      display: none;
+    .group-chevron {
       flex-shrink: 0;
-      gap: 2px;
-
-      button {
-        display: flex;
-        padding: 2px 3px;
-        border-radius: var(--border-radius);
-        color: var(--text-secondary-color);
-
-        &:hover:not(:disabled) {
-          color: var(--text-color);
-          background-color: color-mix(in srgb, var(--group-accent) 30%, transparent);
-        }
-
-        &:disabled {
-          opacity: 0.35;
-          cursor: default;
-        }
-      }
+      margin-left: auto;
+      color: var(--text-secondary-color);
     }
 
-    &:hover .group-move {
-      display: flex;
+    // Where a dragged header will land: a line above or below this one.
+    &.drop-before {
+      box-shadow: inset 2px 0 0 var(--group-accent), inset 0 2px 0 var(--link-button-color);
+    }
+
+    &.drop-after {
+      box-shadow: inset 2px 0 0 var(--group-accent), inset 0 -2px 0 var(--link-button-color);
     }
   }
 

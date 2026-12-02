@@ -44,6 +44,7 @@ import {
   getRepositoryGroupOrder,
   isRepositoryGroupCollapsed,
   moveRepositoryGroup,
+  moveRepositoryGroupTo,
   onCustomRepositoryGroupsChanged,
   removeRepositoryFromGroup,
   toggleRepositoryGroupCollapsed,
@@ -114,6 +115,11 @@ interface IRepositoriesListState {
   readonly selectedItem: IRepositoryListItem | null
   readonly customGroups: ICustomRepositoryGroups
   readonly submoduleParents: SubmoduleParents
+  /** Where a dragged group header would land. */
+  readonly groupDropTarget: {
+    readonly name: string
+    readonly position: 'before' | 'after'
+  } | null
 }
 
 const RowHeight = 29
@@ -164,6 +170,9 @@ function findMatchingListItem(
  * own group. A constant keeps getRepositoryGroups' memoization working.
  */
 const NoRecentRepositories: ReadonlyArray<number> = []
+
+/** Drag data type of a group header being dragged to reorder groups. */
+const GroupDragType = 'application/x-repository-group'
 
 /** The list of user-added repositories. */
 export class RepositoriesList extends React.Component<
@@ -246,6 +255,9 @@ export class RepositoriesList extends React.Component<
     }
   )
 
+  /** The group whose header is being dragged, if any. */
+  private draggedGroup: string | null = null
+
   /** Repository count per group key, for collapsed headers. */
   private groupItemCounts: ReadonlyMap<string, number> = new Map()
 
@@ -263,6 +275,7 @@ export class RepositoriesList extends React.Component<
       selectedItem: null,
       customGroups: getCustomRepositoryGroups(),
       submoduleParents: getSubmoduleParents(),
+      groupDropTarget: null,
     }
   }
 
@@ -436,7 +449,8 @@ export class RepositoriesList extends React.Component<
 
   /**
    * The header of a custom group or Default: click it to collapse or expand
-   * the group, use the arrows on hover (or the context menu) to reorder.
+   * the group, drag it onto another header (or use the context menu) to
+   * reorder.
    */
   private renderUserGroupHeader(
     group: RepositoryListGroup & { kind: 'custom' | 'default' },
@@ -444,13 +458,15 @@ export class RepositoriesList extends React.Component<
     key: string,
     gap: string
   ) {
-    const { customGroups } = this.state
+    const { customGroups, groupDropTarget } = this.state
     const name =
       group.kind === 'custom' ? group.name : DefaultRepositoryGroupName
     const collapsed = isRepositoryGroupCollapsed(customGroups, name)
-    const order = getRepositoryGroupOrder(customGroups)
-    const index = order.indexOf(name)
     const count = this.groupItemCounts.get(key) ?? 0
+    const drop =
+      groupDropTarget !== null && groupDropTarget.name === name
+        ? ` drop-${groupDropTarget.position}`
+        : ''
 
     return (
       <div
@@ -461,10 +477,17 @@ export class RepositoriesList extends React.Component<
             ? ' custom-group-header'
             : ' default-group-header') +
           (collapsed ? ' collapsed' : '') +
+          drop +
           gap
         }
         data-group={name}
+        draggable={true}
         onContextMenu={this.onGroupHeaderContextMenu}
+        onDragStart={this.onGroupDragStart}
+        onDragOver={this.onGroupDragOver}
+        onDragLeave={this.onGroupDragLeave}
+        onDrop={this.onGroupDrop}
+        onDragEnd={this.onGroupDragEnd}
       >
         <button
           className="group-toggle"
@@ -473,10 +496,6 @@ export class RepositoriesList extends React.Component<
           data-group={name}
           onClick={this.onGroupToggleClick}
         >
-          <Octicon
-            className="group-chevron"
-            symbol={collapsed ? octicons.chevronRight : octicons.chevronDown}
-          />
           <TooltippedContent
             className="custom-group-label"
             tooltip={label}
@@ -486,29 +505,11 @@ export class RepositoriesList extends React.Component<
             {label}
           </TooltippedContent>
           {collapsed && <span className="group-count">{count}</span>}
+          <Octicon
+            className="group-chevron"
+            symbol={collapsed ? octicons.chevronRight : octicons.chevronDown}
+          />
         </button>
-        <span className="group-move">
-          <button
-            tabIndex={-1}
-            aria-label="Move group up"
-            disabled={index <= 0}
-            data-group={name}
-            data-delta="-1"
-            onClick={this.onGroupMoveClick}
-          >
-            <Octicon symbol={octicons.arrowUp} />
-          </button>
-          <button
-            tabIndex={-1}
-            aria-label="Move group down"
-            disabled={index === -1 || index >= order.length - 1}
-            data-group={name}
-            data-delta="1"
-            onClick={this.onGroupMoveClick}
-          >
-            <Octicon symbol={octicons.arrowDown} />
-          </button>
-        </span>
       </div>
     )
   }
@@ -521,11 +522,61 @@ export class RepositoriesList extends React.Component<
     }
   }
 
-  private onGroupMoveClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation()
-    const { group, delta } = event.currentTarget.dataset
-    if (group !== undefined && (delta === '-1' || delta === '1')) {
-      moveRepositoryGroup(group, delta === '-1' ? -1 : 1)
+  private onGroupDragStart = (event: React.DragEvent<HTMLDivElement>) => {
+    const name = event.currentTarget.dataset.group
+    if (name === undefined) {
+      return
+    }
+    this.draggedGroup = name
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData(GroupDragType, name)
+  }
+
+  private onGroupDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    const name = event.currentTarget.dataset.group
+    if (this.draggedGroup === null || name === undefined) {
+      return
+    }
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+
+    // The upper half of a header drops before its group, the lower half after.
+    const rect = event.currentTarget.getBoundingClientRect()
+    const position =
+      event.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
+    const current = this.state.groupDropTarget
+    if (current?.name !== name || current.position !== position) {
+      this.setState({ groupDropTarget: { name, position } })
+    }
+  }
+
+  private onGroupDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+    const related = event.relatedTarget
+    if (related instanceof Node && event.currentTarget.contains(related)) {
+      return
+    }
+    if (
+      this.state.groupDropTarget?.name === event.currentTarget.dataset.group
+    ) {
+      this.setState({ groupDropTarget: null })
+    }
+  }
+
+  private onGroupDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    const target = this.state.groupDropTarget
+    const dragged = this.draggedGroup
+    if (dragged === null || target === null) {
+      return
+    }
+    event.preventDefault()
+    moveRepositoryGroupTo(dragged, target.name, target.position)
+    this.onGroupDragEnd()
+  }
+
+  private onGroupDragEnd = () => {
+    this.draggedGroup = null
+    if (this.state.groupDropTarget !== null) {
+      this.setState({ groupDropTarget: null })
     }
   }
 
@@ -722,6 +773,7 @@ export class RepositoriesList extends React.Component<
             accounts: this.props.accounts,
             customGroups: this.state.customGroups,
             submoduleParents: this.state.submoduleParents,
+            groupDropTarget: this.state.groupDropTarget,
           }}
           onItemContextMenu={this.onItemContextMenu}
           getGroupAriaLabel={this.getGroupAriaLabelGetter(shownGroups)}

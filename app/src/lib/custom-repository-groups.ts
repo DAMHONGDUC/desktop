@@ -148,6 +148,25 @@ export function moveRepositoryGroup(name: string, delta: -1 | 1) {
   save({ ...current, groups })
 }
 
+/**
+ * Move a group (Default included) just before or after another one, as a
+ * dragged group header is dropped.
+ */
+export function moveRepositoryGroupTo(
+  name: string,
+  target: string,
+  position: 'before' | 'after'
+) {
+  const current = getCustomRepositoryGroups()
+  const groups = getRepositoryGroupOrder(current).filter(g => g !== name)
+  const at = groups.indexOf(target)
+  if (name === target || at === -1) {
+    return
+  }
+  groups.splice(position === 'before' ? at : at + 1, 0, name)
+  save({ ...current, groups })
+}
+
 /** Collapse an expanded group (Default included), or expand a collapsed one. */
 export function toggleRepositoryGroupCollapsed(name: string) {
   const current = getCustomRepositoryGroups()
