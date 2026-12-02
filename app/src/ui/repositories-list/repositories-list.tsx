@@ -325,6 +325,11 @@ export class RepositoriesList extends React.Component<
         aheadBehind={item.aheadBehind}
         changedFilesCount={item.changedFilesCount}
         entering={this.isInJustExpandedGroup(repository)}
+        groupKind={
+          this.getCurrentCustomGroup(repository) !== undefined
+            ? 'custom'
+            : 'default'
+        }
       />
     )
   }

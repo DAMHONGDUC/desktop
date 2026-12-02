@@ -30,6 +30,9 @@ interface IRepositoryListItemProps {
 
   /** Fade the item in as it appears, e.g. when its group is expanded. */
   readonly entering?: boolean
+
+  /** The kind of group the repository is in, which colors its group rail. */
+  readonly groupKind?: 'custom' | 'default'
 }
 
 /** A repository item. */
@@ -61,6 +64,8 @@ export class RepositoryListItem extends React.Component<
       <div
         className={classNames('repository-list-item', {
           entering: this.props.entering,
+          'in-custom-group': this.props.groupKind === 'custom',
+          'in-default-group': this.props.groupKind === 'default',
         })}
         ref={this.listItemRef}
       >
