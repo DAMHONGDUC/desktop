@@ -86,9 +86,9 @@
     margin-top: 16px;
   }
 
-  // A divider across the middle of that gap, drawn on the row's content
-  // wrapper since the band itself clips anything outside it.
-  .list-item-content-wrapper:has(> .group-gap) {
+  // A divider across the middle of that gap, drawn on the list row so it
+  // spans the list's full width (the band itself clips anything outside it).
+  .list-item:has(> .list-item-content-wrapper > .group-gap) {
     background: linear-gradient(color-mix(in srgb, var(--text-secondary-color) 35%, transparent), color-mix(in srgb, var(--text-secondary-color) 35%, transparent)) 0 7px / 100% 1px no-repeat;
   }
 
@@ -125,6 +125,15 @@
       min-width: 0;
       margin: 0 var(--spacing-half);
       border-radius: var(--border-radius);
+    }
+
+    // Repository rows are 4px taller than their highlight
+    // (RepositoryRowHeight), leaving a gap between neighbors.
+    &:not(.not-selectable) > .list-item-content-wrapper {
+      margin-top: 2px;
+      margin-bottom: 2px;
+      height: auto;
+      align-self: stretch;
     }
 
     &:not(.not-selectable):hover {

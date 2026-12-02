@@ -142,7 +142,25 @@ const getUnfilteredRowHeight = ({
 }: {
   readonly index: { readonly section: number }
   readonly item: IRepositoryListItem | null
-}) => (item === null && index.section > 0 ? GroupGapHeaderRowHeight : RowHeight)
+}) =>
+  item !== null
+    ? RepositoryRowHeight
+    : index.section > 0
+    ? GroupGapHeaderRowHeight
+    : RowHeight
+
+/**
+ * Height of a repository row: RowHeight plus room for a 4px gap between the
+ * rounded row highlights (see .list-item in _repository-list.scss).
+ */
+const RepositoryRowHeight = RowHeight + 4
+
+/** Row heights while filtering: no gaps above headers. */
+const getFilteredRowHeight = ({
+  item,
+}: {
+  readonly item: IRepositoryListItem | null
+}) => (item !== null ? RepositoryRowHeight : RowHeight)
 
 /**
  * Iterate over all groups until a list item is found that matches
@@ -788,7 +806,7 @@ export class RepositoriesList extends React.Component<
           rowHeight={
             this.props.filterText.length === 0
               ? getUnfilteredRowHeight
-              : RowHeight
+              : getFilteredRowHeight
           }
           selectedItem={selectedItem}
           filterText={this.props.filterText}
