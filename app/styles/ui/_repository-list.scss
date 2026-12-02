@@ -83,17 +83,17 @@
     white-space: nowrap;
   }
 
-  // Every group but the first: its row is GroupGapHeaderRowHeight (46px)
-  // tall. Above the band: the row's 2px margin plus 13px, which holds the
-  // divider with 8px on each side (the row above ends in 2px of margin).
+  // Every group but the first: its row is GroupGapHeaderRowHeight (47px)
+  // tall. Above the band: the row's 2px margin plus 14px, which holds the
+  // 2px divider with 8px on each side (the row above ends in 2px of margin).
   .group-gap {
-    margin-top: 13px;
+    margin-top: 14px;
   }
 
   // A divider across the middle of that gap, drawn on the list row so it
   // spans the list's full width (the band itself clips anything outside it).
   .list-item:has(> .list-item-content-wrapper > .group-gap) {
-    background: linear-gradient(var(--group-divider-color), var(--group-divider-color)) 0 6px / 100% 1px no-repeat;
+    background: linear-gradient(var(--group-divider-color), var(--group-divider-color)) 0 6px / 100% 2px no-repeat;
   }
 
   // The filter and Add row sits between two dividers: one under the

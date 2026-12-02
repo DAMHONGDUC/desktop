@@ -132,10 +132,10 @@ const RowHeight = 33
 
 /**
  * Height of a group header row that is set apart from the group above it:
- * 13px more for a divider with 8px on each side (see .group-gap in
+ * 14px more for a 2px divider with 8px on each side (see .group-gap in
  * _repository-list.scss).
  */
-const GroupGapHeaderRowHeight = RowHeight + 13
+const GroupGapHeaderRowHeight = RowHeight + 14
 
 /**
  * Row heights when the list isn't filtered: every header except the first
