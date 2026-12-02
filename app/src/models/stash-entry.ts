@@ -17,6 +17,27 @@ export interface IStashEntry {
   readonly parents: ReadonlyArray<string>
 }
 
+/**
+ * Any stash entry in a repository, created by Desktop or not, as the stash
+ * manager lists it.
+ */
+export interface IStashListEntry extends IStashEntry {
+  /**
+   * What the stash is called: its message without Git's `On <branch>: `
+   * prefix or Desktop's marker. Empty for a Desktop stash never renamed.
+   */
+  readonly title: string
+
+  /** The full message, as Git stores it in the stash's reflog. */
+  readonly message: string
+
+  /** When the stash was created. */
+  readonly createdAt: Date
+
+  /** Whether Desktop created it, e.g. when switching branches. */
+  readonly isDesktopEntry: boolean
+}
+
 /** Whether file changes for a stash entry are loaded or not */
 export enum StashedChangesLoadStates {
   NotLoaded = 'NotLoaded',
