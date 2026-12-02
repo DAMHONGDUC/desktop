@@ -129,3 +129,10 @@
     height: 100%;
   }
 }
+
+// Hover and selection backgrounds fade instead of snapping.
+@media (prefers-reduced-motion: no-preference) {
+  .list-item {
+    transition: background-color 80ms ease-out;
+  }
+}

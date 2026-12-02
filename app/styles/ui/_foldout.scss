@@ -21,3 +21,31 @@
     color: var(--text-color);
   }
 }
+
+// Foldouts fade in and drop into place as they open. Only while opening:
+// the transform is gone once the animation ends, so fixed-position content
+// inside a foldout is laid out as usual.
+@media (prefers-reduced-motion: no-preference) {
+  #foldout-container {
+    .overlay {
+      animation: foldout-overlay-in 140ms ease-out backwards;
+    }
+
+    .foldout {
+      animation: foldout-in 160ms var(--easing-ease-out-quint) backwards;
+    }
+  }
+}
+
+@keyframes foldout-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes foldout-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
