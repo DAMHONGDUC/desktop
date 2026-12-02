@@ -12,8 +12,6 @@ import {
 } from '../../lib/git/submodule'
 import { openSubmodule } from '../repositories-list/open-submodule'
 import { Repositoryish } from '../repositories-list/group-repositories'
-import { Resizable } from '../resizable'
-import { IConstrainedValue } from '../../lib/app-state'
 
 interface ISubmodulesDropdownProps {
   readonly dispatcher: Dispatcher
@@ -25,8 +23,6 @@ interface ISubmodulesDropdownProps {
    */
   readonly refreshKey: unknown
   readonly enableFocusTrap: boolean
-  /** The button's width, resizable like the other toolbar buttons. */
-  readonly width: IConstrainedValue
 }
 
 interface ISubmodulesDropdownState {
@@ -42,6 +38,16 @@ const StateLabels: Record<SubmoduleState, string> = {
 }
 
 const shortSha = (sha: string) => sha.slice(0, 7)
+
+/**
+ * The button sits at the toolbar's end, so the foldout hugs the window's
+ * right edge instead of starting at the button and running off screen.
+ */
+const foldoutStyleOverrides: React.CSSProperties = {
+  marginLeft: 0,
+  right: 0,
+  width: 380,
+}
 
 /**
  * The toolbar's Submodules button, as in Fork: shown only for a repository
@@ -105,14 +111,6 @@ export class SubmodulesDropdown extends React.Component<
     }
   }
 
-  private onResize = (width: number) => {
-    this.props.dispatcher.setSubmodulesButtonWidth(width)
-  }
-
-  private onReset = () => {
-    this.props.dispatcher.resetSubmodulesButtonWidth()
-  }
-
   private onItemClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     const path = event.currentTarget.dataset.path
     if (path === undefined) {
@@ -172,39 +170,22 @@ export class SubmodulesDropdown extends React.Component<
         ? `${submodules.length} · ${changed} changed`
         : `${submodules.length} up to date`
 
-    const { width } = this.props
-    // The button sits at the toolbar's end, so the foldout hugs the window's
-    // right edge instead of starting at the button and running off screen.
-    const foldoutStyleOverrides: React.CSSProperties = {
-      marginLeft: 0,
-      right: 0,
-      width: width.value,
-      minWidth: 320,
-    }
-
+    // The button fills the rest of the toolbar (see
+    // _submodules-dropdown.scss).
     return (
-      <Resizable
-        width={width.value}
-        onReset={this.onReset}
-        onResize={this.onResize}
-        maximumWidth={width.max}
-        minimumWidth={width.min}
-        description="Submodules button"
-      >
-        <ToolbarDropdown
-          className="submodules-button"
-          buttonClassName="submodules-toolbar-button"
-          icon={octicons.fileSubmodule}
-          title={summary}
-          description="Submodules"
-          tooltip="Open a submodule"
-          dropdownState={dropdownState}
-          onDropdownStateChanged={this.onDropdownStateChanged}
-          dropdownContentRenderer={this.renderFoldout}
-          enableFocusTrap={this.props.enableFocusTrap}
-          foldoutStyleOverrides={foldoutStyleOverrides}
-        />
-      </Resizable>
+      <ToolbarDropdown
+        className="submodules-button"
+        buttonClassName="submodules-toolbar-button"
+        icon={octicons.fileSubmodule}
+        title={summary}
+        description="Submodules"
+        tooltip="Open a submodule"
+        dropdownState={dropdownState}
+        onDropdownStateChanged={this.onDropdownStateChanged}
+        dropdownContentRenderer={this.renderFoldout}
+        enableFocusTrap={this.props.enableFocusTrap}
+        foldoutStyleOverrides={foldoutStyleOverrides}
+      />
     )
   }
 }
