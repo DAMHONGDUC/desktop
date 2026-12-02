@@ -109,19 +109,15 @@
   }
 
   // Custom groups and the system Default group share one band: a wash of
-  // the group's accent fading to the right, with a solid bar on the left,
-  // and the normal text color. Only the accent differs: GitHub blue for
+  // the group's accent fading to the right, with the normal text color. Only the accent differs: GitHub blue for
   // custom groups, yellow for Default.
   .custom-group-header,
   .default-group-header {
-    --group-bar: inset 3px 0 0 var(--group-accent);
-
     color: var(--text-color);
     font-size: 13px;
     font-weight: var(--font-weight-semibold);
     padding-left: calc(var(--spacing) + 2px);
     background: linear-gradient(90deg, color-mix(in srgb, var(--group-accent) 30%, transparent), color-mix(in srgb, var(--group-accent) 6%, transparent));
-    box-shadow: var(--group-bar);
   }
 
   .custom-group-header {
@@ -237,11 +233,11 @@
 
     // Where a dragged header will land: a line above or below this one.
     &.drop-before {
-      box-shadow: var(--group-bar), inset 0 2px 0 var(--text-color);
+      box-shadow: inset 0 2px 0 var(--text-color);
     }
 
     &.drop-after {
-      box-shadow: var(--group-bar), inset 0 -2px 0 var(--text-color);
+      box-shadow: inset 0 -2px 0 var(--text-color);
     }
   }
 
