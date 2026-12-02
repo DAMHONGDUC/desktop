@@ -1,0 +1,87 @@
+// The toolbar's Submodules button and its foldout (submodules-dropdown.tsx).
+.submodules-button {
+  flex-grow: 0;
+  flex-shrink: 0;
+}
+
+.submodules-foldout {
+  width: min(360px, 100vw);
+  max-height: 60vh;
+  overflow-y: auto;
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li + li {
+    border-top: var(--base-border);
+  }
+
+  .submodule-item {
+    --state-color: var(--text-secondary-color);
+
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: var(--spacing-half) var(--spacing);
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: var(--text-color);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      background-color: var(--box-hover-background-color);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+
+    &.state-clean {
+      --state-color: var(--status-success-color);
+    }
+
+    &.state-modified {
+      --state-color: var(--status-pending-color);
+    }
+
+    &.state-conflict {
+      --state-color: var(--status-error-color);
+    }
+  }
+
+  .submodule-item-header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-half);
+  }
+
+  .submodule-name {
+    @include ellipsis;
+    flex: 1;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .submodule-state {
+    flex-shrink: 0;
+    padding: 0 6px;
+    border-radius: 10px;
+    font-size: var(--font-size-sm);
+    color: var(--state-color);
+    background-color: color-mix(in srgb, var(--state-color) 15%, transparent);
+  }
+
+  .submodule-detail {
+    @include ellipsis;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary-color);
+  }
+}

@@ -155,6 +155,7 @@ import {
   openSubmodule,
 } from './repositories-list/open-submodule'
 import { findSubmoduleParent } from '../lib/submodule-repositories'
+import { SubmodulesDropdown } from './toolbar/submodules-dropdown'
 import { ThankYou } from './thank-you'
 import {
   getUserContributions,
@@ -3778,6 +3779,23 @@ export class App extends React.Component<IAppProps, IAppState> {
     }
   }
 
+  private renderSubmodulesToolbarButton() {
+    const selection = this.state.selectedState
+    if (selection == null || selection.type !== SelectionType.Repository) {
+      return null
+    }
+
+    return (
+      <SubmodulesDropdown
+        dispatcher={this.props.dispatcher}
+        repository={selection.repository}
+        repositories={this.state.repositories}
+        refreshKey={selection.state.changesState.workingDirectory}
+        enableFocusTrap={this.state.currentPopup === null}
+      />
+    )
+  }
+
   private renderPushPullToolbarButton() {
     const selection = this.state.selectedState
     if (!selection || selection.type !== SelectionType.Repository) {
@@ -4112,6 +4130,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         {this.renderWorktreeToolbarButton()}
         {this.renderBranchToolbarButton()}
         {this.renderPushPullToolbarButton()}
+        {this.renderSubmodulesToolbarButton()}
       </Toolbar>
     )
   }
