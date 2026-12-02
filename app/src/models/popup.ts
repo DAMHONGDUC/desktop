@@ -31,6 +31,7 @@ import { IDeleteWorktreeOptions, WorktreeEntry } from './worktree'
 
 export enum PopupType {
   RenameBranch = 'RenameBranch',
+  CreateStash = 'CreateStash',
   DeleteBranch = 'DeleteBranch',
   DeleteRemoteBranch = 'DeleteRemoteBranch',
   ConfirmDiscardChanges = 'ConfirmDiscardChanges',
@@ -153,6 +154,12 @@ export type PopupDetail =
     }
   | { type: PopupType.ManageAccountRepositories; account: Account }
   | { type: PopupType.RenameBranch; repository: Repository; branch: Branch }
+  | {
+      type: PopupType.CreateStash
+      repository: Repository
+      /** The files to stash, or null to stash every change. */
+      files: ReadonlyArray<WorkingDirectoryFileChange> | null
+    }
   | {
       type: PopupType.DeleteBranch
       repository: Repository

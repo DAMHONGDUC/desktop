@@ -156,6 +156,7 @@ import {
 } from './repositories-list/open-submodule'
 import { findSubmoduleParent } from '../lib/submodule-repositories'
 import { SubmodulesDropdown } from './toolbar/submodules-dropdown'
+import { CreateStashDialog } from './stashing/create-stash-dialog'
 import { StashesDropdown } from './toolbar/stashes-dropdown'
 import { ThankYou } from './thank-you'
 import {
@@ -852,7 +853,13 @@ export class App extends React.Component<IAppProps, IAppState> {
     const repository = this.getRepository()
 
     if (repository !== null && repository instanceof Repository) {
-      this.props.dispatcher.createStashForCurrentBranch(repository)
+      // A named stash, kept with the others rather than replacing the
+      // branch's one.
+      this.props.dispatcher.showPopup({
+        type: PopupType.CreateStash,
+        repository,
+        files: null,
+      })
     }
   }
 
@@ -1675,6 +1682,16 @@ export class App extends React.Component<IAppProps, IAppState> {
             branch={popup.branch}
             accounts={this.state.accounts}
             cachedRepoRulesets={this.state.cachedRepoRulesets}
+            onDismissed={onPopupDismissedFn}
+          />
+        )
+      case PopupType.CreateStash:
+        return (
+          <CreateStashDialog
+            key="create-stash"
+            dispatcher={this.props.dispatcher}
+            repository={popup.repository}
+            files={popup.files}
             onDismissed={onPopupDismissedFn}
           />
         )
