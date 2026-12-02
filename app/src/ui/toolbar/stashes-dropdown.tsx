@@ -6,6 +6,8 @@ import { IStashListEntry } from '../../models/stash-entry'
 import { ToolbarDropdown, DropdownState } from './dropdown'
 import { Button } from '../lib/button'
 import { StashListItem } from './stash-list-item'
+import { Resizable } from '../resizable'
+import { IConstrainedValue } from '../../lib/app-state'
 
 interface IStashesDropdownProps {
   readonly dispatcher: Dispatcher
@@ -14,6 +16,8 @@ interface IStashesDropdownProps {
   readonly stashes: ReadonlyArray<IStashListEntry>
   /** Whether there's anything in the working tree to stash. */
   readonly hasChanges: boolean
+  /** The button's width, resizable like the other toolbar buttons. */
+  readonly width: IConstrainedValue
   readonly enableFocusTrap: boolean
 }
 
@@ -54,6 +58,11 @@ export class StashesDropdown extends React.Component<
 
   private onDropdownStateChanged = (dropdownState: DropdownState) =>
     this.setState({ dropdownState })
+
+  private onResize = (width: number) =>
+    this.props.dispatcher.setStashesButtonWidth(width)
+
+  private onReset = () => this.props.dispatcher.resetStashesButtonWidth()
 
   /** Run one stash action at a time, reporting what goes wrong. */
   private async run(action: () => Promise<unknown>) {
@@ -156,20 +165,30 @@ export class StashesDropdown extends React.Component<
     const title =
       count === 0 ? 'None' : `${count} ${count === 1 ? 'stash' : 'stashes'}`
 
+    const { width } = this.props
     return (
-      <ToolbarDropdown
-        className="stashes-button"
-        buttonClassName="stashes-toolbar-button"
-        icon={octicons.archive}
-        title={title}
-        description="Stashes"
-        tooltip="Manage stashes"
-        dropdownState={this.state.dropdownState}
-        onDropdownStateChanged={this.onDropdownStateChanged}
-        dropdownContentRenderer={this.renderFoldout}
-        enableFocusTrap={this.props.enableFocusTrap}
-        foldoutStyleOverrides={foldoutStyleOverrides}
-      />
+      <Resizable
+        width={width.value}
+        onReset={this.onReset}
+        onResize={this.onResize}
+        maximumWidth={width.max}
+        minimumWidth={width.min}
+        description="Stashes button"
+      >
+        <ToolbarDropdown
+          className="stashes-button"
+          buttonClassName="stashes-toolbar-button"
+          icon={octicons.archive}
+          title={title}
+          description="Stashes"
+          tooltip="Manage stashes"
+          dropdownState={this.state.dropdownState}
+          onDropdownStateChanged={this.onDropdownStateChanged}
+          dropdownContentRenderer={this.renderFoldout}
+          enableFocusTrap={this.props.enableFocusTrap}
+          foldoutStyleOverrides={foldoutStyleOverrides}
+        />
+      </Resizable>
     )
   }
 }

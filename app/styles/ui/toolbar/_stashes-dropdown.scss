@@ -1,8 +1,7 @@
 // The toolbar's Stashes button and its foldout (stashes-dropdown.tsx).
 .stashes-button {
-  // A fixed width, reserved in AppStore.updateResizableConstraints.
-  flex-shrink: 0;
-  width: 150px;
+  // Fills its Resizable, sized in AppStore.updateResizableConstraints.
+  width: 100%;
 
   .toolbar-button.stashes-toolbar-button {
     width: 100%;

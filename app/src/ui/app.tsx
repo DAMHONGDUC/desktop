@@ -3827,6 +3827,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         dispatcher={this.props.dispatcher}
         repository={selection.repository}
         stashes={changesState.allStashEntries}
+        width={this.state.stashesButtonWidth}
         hasChanges={changesState.workingDirectory.files.length > 0}
         enableFocusTrap={this.state.currentPopup === null}
       />
