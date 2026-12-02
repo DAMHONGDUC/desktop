@@ -1,5 +1,6 @@
 import { storePushAfterCommit } from './helpers/commit-push-storage'
 import { findAICoAuthors } from '../ai-co-author'
+import { windowSizeSettled } from '../window-size-settled'
 import { verifyRepositoryGitSpawnFence } from '../git/repository-operation'
 import { AssistedCommitCoordinator } from '../assisted-commit/coordinator'
 import { recordAssistedCommitMetric } from '../assisted-commit/metrics'
@@ -166,6 +167,7 @@ import {
   quitApp,
   sendCancelQuittingSync,
   showOpenDialog,
+  setAutoFitWindowToScreen,
 } from '../../ui/main-process-proxy'
 import {
   API,
@@ -634,6 +636,7 @@ export const showDiffCheckMarksKey = 'diff-check-marks-visible'
 
 const alwaysShowWorktreeListKey = 'always-show-worktree-list'
 const blockAICoAuthorCommitsKey = 'block-ai-co-author-commits'
+const autoFitWindowToScreenKey = 'auto-fit-window-to-screen'
 
 const commitMessageGenerationDisclaimerLastSeenKey =
   'commit-message-generation-disclaimer-last-seen'
@@ -815,6 +818,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private showDiffCheckMarks: boolean = showDiffCheckMarksDefault
   private alwaysShowWorktreeList: boolean = false
   private blockAICoAuthorCommits: boolean = true
+  private autoFitWindowToScreen: boolean = true
 
   private preferAbsoluteDates: boolean = false
 
@@ -1149,6 +1153,13 @@ export class AppStore extends TypedBaseStore<IAppState> {
     })
 
     ipcRenderer.on('app-menu', (_, menu) => this.setAppMenu(menu))
+
+    // The window was fitted to the screen it moved to: once its size has
+    // settled, lay the toolbar out for its new width.
+    ipcRenderer.on('window-fitted-to-screen', async () => {
+      await windowSizeSettled()
+      this._resetToolbarLayout()
+    })
   }
 
   private wireupStoreEventHandlers() {
@@ -1510,6 +1521,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       showDiffCheckMarks: this.showDiffCheckMarks,
       alwaysShowWorktreeList: this.alwaysShowWorktreeList,
       blockAICoAuthorCommits: this.blockAICoAuthorCommits,
+      autoFitWindowToScreen: this.autoFitWindowToScreen,
       preferAbsoluteDates: this.preferAbsoluteDates,
       updateState: updateStore.state,
       commitMessageGenerationDisclaimerLastSeen:
@@ -2738,6 +2750,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
     )
     this.alwaysShowWorktreeList = getBoolean(alwaysShowWorktreeListKey, false)
     this.blockAICoAuthorCommits = getBoolean(blockAICoAuthorCommitsKey, true)
+    this.autoFitWindowToScreen = getBoolean(autoFitWindowToScreenKey, true)
+    setAutoFitWindowToScreen(this.autoFitWindowToScreen)
 
     this.updateRepositorySelectionAfterRepositoriesChanged()
 
@@ -12809,6 +12823,15 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   /** This shouldn't be called directly. See 'Dispatcher'. */
+  public _setAutoFitWindowToScreen(enabled: boolean) {
+    if (enabled !== this.autoFitWindowToScreen) {
+      this.autoFitWindowToScreen = enabled
+      setBoolean(autoFitWindowToScreenKey, enabled)
+      setAutoFitWindowToScreen(enabled)
+      this.emitUpdate()
+    }
+  }
+
   /** This shouldn't be called directly. See 'Dispatcher'. */
   public _setBlockAICoAuthorCommits(block: boolean) {
     if (block !== this.blockAICoAuthorCommits) {

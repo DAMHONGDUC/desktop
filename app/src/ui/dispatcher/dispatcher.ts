@@ -105,6 +105,7 @@ import { Banner, BannerType } from '../../models/banner'
 
 import { ApplicationTheme } from '../lib/application-theme'
 import { installCLI } from '../lib/install-cli'
+import { windowSizeSettled } from '../../lib/window-size-settled'
 import {
   executeMenuItem,
   moveToApplicationsFolder,
@@ -168,29 +169,6 @@ export type ErrorHandler = (
  * The Dispatcher acts as the hub for state. The StateHub if you will. It
  * decouples the consumer of state from where/how it is stored.
  */
-/**
- * Resolves once the window has stopped resizing: no resize event for a
- * short while (or none at all, when its size didn't change), so the size
- * read next is the final one rather than a step on the way.
- */
-function windowSizeSettled(quietMs = 200, maxMs = 1500) {
-  return new Promise<void>(resolve => {
-    let quiet = window.setTimeout(done, quietMs)
-    const limit = window.setTimeout(done, maxMs)
-    function onResize() {
-      window.clearTimeout(quiet)
-      quiet = window.setTimeout(done, quietMs)
-    }
-    function done() {
-      window.removeEventListener('resize', onResize)
-      window.clearTimeout(quiet)
-      window.clearTimeout(limit)
-      resolve()
-    }
-    window.addEventListener('resize', onResize)
-  })
-}
-
 export class Dispatcher {
   private readonly errorHandlers = new Array<ErrorHandler>()
   public incrementMetric: StatsStore['increment']
@@ -4504,6 +4482,11 @@ export class Dispatcher {
   }
 
   /** Set whether the worktree list is shown even without linked worktrees. */
+  /** Fit the window to its screen whenever it moves to another one. */
+  public setAutoFitWindowToScreen(enabled: boolean) {
+    return this.appStore._setAutoFitWindowToScreen(enabled)
+  }
+
   /** Refuse, or allow, commits naming an AI tool as co-author. */
   public setBlockAICoAuthorCommits(block: boolean) {
     return this.appStore._setBlockAICoAuthorCommits(block)

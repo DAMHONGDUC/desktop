@@ -345,6 +345,9 @@ export interface IAppState {
   /** Whether commits naming an AI tool as co-author are refused. */
   readonly blockAICoAuthorCommits: boolean
 
+  /** Whether the window fits itself to a screen it's moved to. */
+  readonly autoFitWindowToScreen: boolean
+
   /**
    * A map keyed on a user account (GitHub.com or GitHub Enterprise)
    * containing an object with repositories that the authenticated
