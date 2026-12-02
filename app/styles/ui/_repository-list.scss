@@ -86,6 +86,12 @@
     margin-top: 16px;
   }
 
+  // A divider across the middle of that gap, drawn on the row's content
+  // wrapper since the band itself clips anything outside it.
+  .list-item-content-wrapper:has(> .group-gap) {
+    background: linear-gradient(color-mix(in srgb, var(--text-secondary-color) 35%, transparent), color-mix(in srgb, var(--text-secondary-color) 35%, transparent)) 0 7px / 100% 1px no-repeat;
+  }
+
   // Custom groups and the system Default group share one band, filled
   // solid with the group's accent (the selected repository gets the fading
   // wash instead, see below). Only the colors differ: GitHub blue with white text
