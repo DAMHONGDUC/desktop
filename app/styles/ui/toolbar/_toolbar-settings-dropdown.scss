@@ -45,6 +45,17 @@
     @include ellipsis;
   }
 
+  // An action rather than a switch: its icon, then its label.
+  .toolbar-settings-action {
+    justify-content: flex-start;
+    gap: var(--spacing-half);
+
+    .octicon {
+      flex-shrink: 0;
+      color: var(--text-secondary-color);
+    }
+  }
+
   .toolbar-settings-separator {
     margin: var(--spacing-half) 0;
     border-top: var(--base-border);

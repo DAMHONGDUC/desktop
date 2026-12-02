@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
 import * as octicons from '../octicons/octicons.generated'
 import { ToolbarDropdown, DropdownState } from './dropdown'
+import { Octicon } from '../octicons'
 
 interface IToolbarSettingsDropdownProps {
   readonly dispatcher: Dispatcher
@@ -108,7 +109,11 @@ export class ToolbarSettingsDropdown extends React.Component<
           onChange={this.onBlockAICoAuthorChanged}
         />
         <div className="toolbar-settings-separator" />
-        <button className="toolbar-settings-row" onClick={this.onResetLayout}>
+        <button
+          className="toolbar-settings-row toolbar-settings-action"
+          onClick={this.onResetLayout}
+        >
+          <Octicon symbol={octicons.columns} />
           <span className="toolbar-settings-label">
             {__DARWIN__ ? 'Reset Toolbar Layout' : 'Reset toolbar layout'}
           </span>
