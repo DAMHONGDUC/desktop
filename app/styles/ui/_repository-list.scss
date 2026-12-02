@@ -109,6 +109,27 @@
     --group-on-accent: #{$gray-900};
   }
 
+  // Rows are inset from the list's edges so group bands, the hover and the
+  // selection can be drawn as rounded pills: the row itself stays clear and
+  // its content wrapper carries the color.
+  .list-item {
+    > .list-item-content-wrapper {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      margin: 0 var(--spacing-half);
+      border-radius: var(--border-radius);
+    }
+
+    &:not(.not-selectable):hover {
+      background: none;
+
+      > .list-item-content-wrapper {
+        background: var(--list-item-hover-background-color);
+      }
+    }
+  }
+
   // The selected repository: a wash of the selection color fading to the
   // right, with a solid bar on the left, instead of a solid fill. It keeps
   // the normal text color, which reads on the wash in both themes.
@@ -117,15 +138,26 @@
     --text-color: inherit;
     --text-secondary-color: inherit;
     --selected-accent: var(--box-selected-active-background-color);
+    --selected-wash: 30%;
 
     color: var(--text-color);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--selected-accent) 30%, transparent), color-mix(in srgb, var(--selected-accent) 6%, transparent));
-    box-shadow: inset 3px 0 0 var(--selected-accent);
+    background: none;
+
+    > .list-item-content-wrapper {
+      background: linear-gradient(90deg, color-mix(in srgb, var(--selected-accent) var(--selected-wash), transparent), color-mix(in srgb, var(--selected-accent) 6%, transparent));
+      box-shadow: inset 3px 0 0 var(--selected-accent);
+    }
   }
 
   // Stronger while the list has focus.
   .list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--selected-accent) 50%, transparent), color-mix(in srgb, var(--selected-accent) 10%, transparent));
+    --selected-wash: 50%;
+  }
+
+  // Group bands are rounded like the rows.
+  .custom-group-header,
+  .default-group-header {
+    border-radius: var(--border-radius);
   }
 
   // A header that collapses its group on click and reorders by dragging:
