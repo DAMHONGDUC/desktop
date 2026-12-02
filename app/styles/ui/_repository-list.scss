@@ -156,8 +156,11 @@
     }
   }
 
-  // The selected repository: a 1px border of the selection color on all four
-  // sides instead of a solid fill, keeping the normal text color.
+  // The selected repository: a soft pill of the selection color, inset from
+  // the list's edges and rounded, with a bold name and an icon in the
+  // selection color. Unlike a group band it doesn't fade, so the two don't
+  // read alike. The pill's inset comes off the item's padding, keeping the
+  // name lined up with the rows around it.
   .list-item.selected,
   .list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
     --text-color: inherit;
@@ -168,8 +171,22 @@
     background: none;
 
     > .list-item-content-wrapper {
-      background: none;
-      box-shadow: inset 0 0 0 1px var(--selected-accent);
+      margin-left: var(--spacing-half);
+      margin-right: var(--spacing-half);
+      border-radius: var(--border-radius);
+      background: color-mix(in srgb, var(--selected-accent) 22%, transparent);
+    }
+
+    .repository-list-item {
+      padding: 0 var(--spacing-half);
+
+      .name {
+        font-weight: var(--font-weight-semibold);
+      }
+
+      .icon-for-repository {
+        color: color-mix(in srgb, var(--selected-accent) 55%, var(--text-color));
+      }
     }
   }
 
