@@ -219,6 +219,9 @@ export interface IAppState {
   /** The width of the resizable push/pull button in the toolbar. */
   readonly pushPullButtonWidth: IConstrainedValue
 
+  /** The width of the resizable Submodules button in the toolbar. */
+  readonly submodulesButtonWidth: IConstrainedValue
+
   /**
    * Used to highlight access keys throughout the app when the
    * Alt key is pressed. Only applicable on non-macOS platforms.

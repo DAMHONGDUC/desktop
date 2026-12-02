@@ -531,6 +531,9 @@ const worktreeDropdownWidthConfigKey: string = 'worktree-dropdown-width'
 const defaultPushPullButtonWidth: number = 230
 const pushPullButtonWidthConfigKey: string = 'push-pull-button-width'
 
+const defaultSubmodulesButtonWidth: number = 230
+const submodulesButtonWidthConfigKey: string = 'submodules-button-width'
+
 const askToMoveToApplicationsFolderDefault: boolean = true
 const confirmRepoRemovalDefault: boolean = true
 const showCommitLengthWarningDefault: boolean = false
@@ -694,6 +697,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private branchDropdownWidth = constrain(defaultBranchDropdownWidth)
   private worktreeDropdownWidth = constrain(defaultWorktreeDropdownWidth)
   private pushPullButtonWidth = constrain(defaultPushPullButtonWidth)
+  private submodulesButtonWidth = constrain(defaultSubmodulesButtonWidth)
+  /** Whether the toolbar shows the Submodules button (set by the button). */
+  private showSubmodulesButton = false
 
   private windowState: WindowState | null = null
   private windowZoomFactor: number = 1
@@ -1419,6 +1425,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       branchDropdownWidth: this.branchDropdownWidth,
       worktreeDropdownWidth: this.worktreeDropdownWidth,
       pushPullButtonWidth: this.pushPullButtonWidth,
+      submodulesButtonWidth: this.submodulesButtonWidth,
       commitSummaryWidth: this.commitSummaryWidth,
       stashedFilesWidth: this.stashedFilesWidth,
       pullRequestFilesListWidth: this.pullRequestFileListWidth,
@@ -2722,6 +2729,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.pushPullButtonWidth = constrain(
       getNumber(pushPullButtonWidthConfigKey, defaultPushPullButtonWidth)
     )
+    this.submodulesButtonWidth = constrain(
+      getNumber(submodulesButtonWidthConfigKey, defaultSubmodulesButtonWidth)
+    )
 
     this.updateResizableConstraints()
     // TODO: Initiliaze here for now... maybe move to dialog mounting
@@ -2959,11 +2969,17 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // The combined width of the toolbar buttons (worktree, branch, push/pull).
     // Since the repository list toolbar button width is tied to the width of
     // the sidebar we can't let it push these buttons off screen.
+    // The Submodules button, when shown, comes last and gets what's left.
+    const submodulesReserve = this.showSubmodulesButton
+      ? defaultSubmodulesButtonWidth
+      : 0
     const toolbarButtonsMinWidth =
       defaultPushPullButtonWidth +
       defaultBranchDropdownWidth +
-      (showWorktreeDropdown ? defaultWorktreeDropdownWidth : 0)
-    const numButtons = 2 + (showWorktreeDropdown ? 1 : 0)
+      (showWorktreeDropdown ? defaultWorktreeDropdownWidth : 0) +
+      submodulesReserve
+    const numButtons =
+      2 + (showWorktreeDropdown ? 1 : 0) + (this.showSubmodulesButton ? 1 : 0)
 
     // Start with all the available width
     let available = window.innerWidth
@@ -3006,7 +3022,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // uses the clamped value of the previous to prevent the total from
     // exceeding the available space.
     const worktreeDropdownMax =
-      available - defaultBranchDropdownWidth - defaultPushPullButtonWidth
+      available -
+      defaultBranchDropdownWidth -
+      defaultPushPullButtonWidth -
+      submodulesReserve
     this.worktreeDropdownWidth = constrain(
       this.worktreeDropdownWidth,
       Math.min(available / numButtons - 10, 170),
@@ -3016,7 +3035,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const branchDropdownMax =
       available -
       (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0) -
-      defaultPushPullButtonWidth
+      defaultPushPullButtonWidth -
+      submodulesReserve
     const minimumBranchDropdownWidth =
       defaultBranchDropdownWidth > available / numButtons
         ? available / numButtons - 10
@@ -3030,7 +3050,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const pushPullButtonMaxWidth =
       available -
       clamp(this.branchDropdownWidth) -
-      (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0)
+      (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0) -
+      submodulesReserve
     const minimumPushPullToolBarWidth =
       defaultPushPullButtonWidth > available / numButtons
         ? available / numButtons
@@ -3039,6 +3060,17 @@ export class AppStore extends TypedBaseStore<IAppState> {
       this.pushPullButtonWidth,
       minimumPushPullToolBarWidth,
       pushPullButtonMaxWidth
+    )
+
+    const submodulesButtonMaxWidth =
+      available -
+      clamp(this.branchDropdownWidth) -
+      (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0) -
+      clamp(this.pushPullButtonWidth)
+    this.submodulesButtonWidth = constrain(
+      this.submodulesButtonWidth,
+      Math.min(defaultSubmodulesButtonWidth, available / numButtons),
+      submodulesButtonMaxWidth
     )
   }
 
@@ -7583,6 +7615,37 @@ export class AppStore extends TypedBaseStore<IAppState> {
     setNumber(pushPullButtonWidthConfigKey, width)
     this.updateResizableConstraints()
     this.emitUpdate()
+
+    return Promise.resolve()
+  }
+
+  public _setSubmodulesButtonWidth(width: number): Promise<void> {
+    this.submodulesButtonWidth = { ...this.submodulesButtonWidth, value: width }
+    setNumber(submodulesButtonWidthConfigKey, width)
+    this.updateResizableConstraints()
+    this.emitUpdate()
+
+    return Promise.resolve()
+  }
+
+  public _resetSubmodulesButtonWidth(): Promise<void> {
+    this.submodulesButtonWidth = {
+      ...this.submodulesButtonWidth,
+      value: defaultSubmodulesButtonWidth,
+    }
+    localStorage.removeItem(submodulesButtonWidthConfigKey)
+    this.updateResizableConstraints()
+    this.emitUpdate()
+
+    return Promise.resolve()
+  }
+
+  public _setSubmodulesButtonVisible(visible: boolean): Promise<void> {
+    if (this.showSubmodulesButton !== visible) {
+      this.showSubmodulesButton = visible
+      this.updateResizableConstraints()
+      this.emitUpdate()
+    }
 
     return Promise.resolve()
   }
