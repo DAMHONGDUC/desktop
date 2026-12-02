@@ -3764,6 +3764,8 @@ export class App extends React.Component<IAppProps, IAppState> {
       <ToolbarButton
         className="submodule-back-button"
         icon={octicons.arrowLeft}
+        title={name}
+        description="Back to"
         tooltip={`Back to ${name}`}
         ariaLabel={`Back to ${name}`}
         onClick={this.onSubmoduleBack}
@@ -4124,13 +4126,13 @@ export class App extends React.Component<IAppProps, IAppState> {
     return (
       <Toolbar id="desktop-app-toolbar">
         <div className="sidebar-section" style={{ width }}>
-          {this.renderSubmoduleBackButton()}
           {this.renderRepositoryToolbarButton()}
         </div>
         {this.renderWorktreeToolbarButton()}
         {this.renderBranchToolbarButton()}
         {this.renderPushPullToolbarButton()}
         {this.renderSubmodulesToolbarButton()}
+        {this.renderSubmoduleBackButton()}
       </Toolbar>
     )
   }

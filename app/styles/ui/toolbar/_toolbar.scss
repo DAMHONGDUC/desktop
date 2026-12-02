@@ -45,14 +45,22 @@
       width: 39px;
       flex-shrink: 0;
     }
-    // Back to the parent repository while a submodule is open.
-    // Highlighted in the accent color so the way out of a submodule stands
-    // out from the rest of the toolbar.
+    // Back to the parent repository, at the toolbar's end while a submodule
+    // is open; highlighted in the accent color so the way out stands out.
     &.submodule-back-button {
+      // Takes what's left at the toolbar's end, shrinking (the name
+      // ellipsized) rather than running off screen.
       flex-grow: 0;
-      flex-shrink: 0;
-      width: 44px;
+      flex-shrink: 1;
+      min-width: 44px;
+      max-width: 260px;
+      border-left: var(--base-border);
       border-right: var(--base-border);
+
+      .title,
+      .description {
+        @include ellipsis;
+      }
 
       > button {
         color: var(--toolbar-button-hover-color);
