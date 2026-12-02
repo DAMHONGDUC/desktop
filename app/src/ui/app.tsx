@@ -4209,6 +4209,7 @@ export class App extends React.Component<IAppProps, IAppState> {
           onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
           showSideBySideDiff={this.state.showSideBySideDiff}
           blockAICoAuthorCommits={this.state.blockAICoAuthorCommits}
+          autoFitWindowToScreen={this.state.autoFitWindowToScreen}
           enableFocusTrap={this.state.currentPopup === null}
         />
       </Toolbar>

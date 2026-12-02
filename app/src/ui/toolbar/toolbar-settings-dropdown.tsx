@@ -16,6 +16,8 @@ interface IToolbarSettingsDropdownProps {
   readonly showSideBySideDiff: boolean
   /** Whether commits naming an AI tool as co-author are refused. */
   readonly blockAICoAuthorCommits: boolean
+  /** Whether the window fits itself to a screen it's moved to. */
+  readonly autoFitWindowToScreen: boolean
   readonly enableFocusTrap: boolean
 }
 
@@ -83,6 +85,9 @@ export class ToolbarSettingsDropdown extends React.Component<
   private onBlockAICoAuthorChanged = (block: boolean) =>
     this.props.dispatcher.setBlockAICoAuthorCommits(block)
 
+  private onAutoFitChanged = (enabled: boolean) =>
+    this.props.dispatcher.setAutoFitWindowToScreen(enabled)
+
   private onResetLayout = () => {
     this.setState({ dropdownState: 'closed' })
     this.props.dispatcher.resetToolbarLayout()
@@ -107,6 +112,11 @@ export class ToolbarSettingsDropdown extends React.Component<
           label="Block AI co-authors"
           checked={this.props.blockAICoAuthorCommits}
           onChange={this.onBlockAICoAuthorChanged}
+        />
+        <SettingSwitch
+          label="Fit window to each screen"
+          checked={this.props.autoFitWindowToScreen}
+          onChange={this.onAutoFitChanged}
         />
         <div className="toolbar-settings-separator" />
         <button className="toolbar-settings-row" onClick={this.onResetLayout}>
