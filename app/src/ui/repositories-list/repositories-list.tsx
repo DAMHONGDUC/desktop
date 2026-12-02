@@ -22,8 +22,13 @@ import { PopupType } from '../../models/popup'
 import { encodePathAsUrl } from '../../lib/path'
 import { TooltippedContent } from '../lib/tooltipped-content'
 import memoizeOne from 'memoize-one'
-import * as Path from 'path'
-import { listSubmodules } from '../../lib/git/submodule'
+import { getSubmodulePaths, openSubmodule } from './open-submodule'
+import {
+  SubmoduleParents,
+  findSubmoduleParent,
+  getSubmoduleParents,
+  onSubmoduleParentsChanged,
+} from '../../lib/submodule-repositories'
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 import { generateRepositoryListContextMenu } from '../repositories-list/repository-list-item-context-menu'
 import { SectionFilterList } from '../lib/section-filter-list'
@@ -105,6 +110,7 @@ interface IRepositoriesListState {
   readonly newRepositoryMenuExpanded: boolean
   readonly selectedItem: IRepositoryListItem | null
   readonly customGroups: ICustomRepositoryGroups
+  readonly submoduleParents: SubmoduleParents
 }
 
 const RowHeight = 29
@@ -166,12 +172,17 @@ export class RepositoriesList extends React.Component<
       localRepositoryStateLookup: ReadonlyMap<number, ILocalRepositoryState>,
       recentRepositories: ReadonlyArray<number>,
       accounts: ReadonlyArray<Account>,
-      customGroups: ICustomRepositoryGroups
+      customGroups: ICustomRepositoryGroups,
+      submoduleParents: SubmoduleParents
     ) =>
       repositories === null
         ? []
         : groupRepositories(
-            repositories,
+            // Submodules opened from their parent stay out of the list.
+            repositories.filter(
+              r =>
+                findSubmoduleParent(r, repositories, submoduleParents) === null
+            ),
             localRepositoryStateLookup,
             recentRepositories,
             accounts,
@@ -196,6 +207,7 @@ export class RepositoriesList extends React.Component<
   private firstGroupKey: string | null = null
 
   private unsubscribeCustomGroups: (() => void) | null = null
+  private unsubscribeSubmoduleParents: (() => void) | null = null
 
   public constructor(props: IRepositoriesListProps) {
     super(props)
@@ -204,6 +216,7 @@ export class RepositoriesList extends React.Component<
       newRepositoryMenuExpanded: false,
       selectedItem: null,
       customGroups: getCustomRepositoryGroups(),
+      submoduleParents: getSubmoduleParents(),
     }
   }
 
@@ -211,11 +224,16 @@ export class RepositoriesList extends React.Component<
     this.unsubscribeCustomGroups = onCustomRepositoryGroupsChanged(() =>
       this.setState({ customGroups: getCustomRepositoryGroups() })
     )
+    this.unsubscribeSubmoduleParents = onSubmoduleParentsChanged(() =>
+      this.setState({ submoduleParents: getSubmoduleParents() })
+    )
   }
 
   public componentWillUnmount() {
     this.unsubscribeCustomGroups?.()
     this.unsubscribeCustomGroups = null
+    this.unsubscribeSubmoduleParents?.()
+    this.unsubscribeSubmoduleParents = null
   }
 
   private renderItem = (item: IRepositoryListItem, matches: IMatches) => {
@@ -448,7 +466,7 @@ export class RepositoriesList extends React.Component<
   ) => {
     event.preventDefault()
 
-    const submodulePaths = await this.getSubmodulePaths(item.repository)
+    const submodulePaths = await getSubmodulePaths(item.repository)
 
     const items = generateRepositoryListContextMenu({
       onRemoveRepository: this.props.onRemoveRepository,
@@ -480,46 +498,13 @@ export class RepositoriesList extends React.Component<
     showContextualMenu(items)
   }
 
-  /** Initialized submodules of a repository, as paths relative to it. */
-  private async getSubmodulePaths(
-    repository: Repositoryish
-  ): Promise<ReadonlyArray<string>> {
-    if (!(repository instanceof Repository) || repository.missing) {
-      return []
-    }
-    try {
-      const submodules = await listSubmodules(repository)
-      return submodules.map(s => s.path)
-    } catch (e) {
-      log.error(`Could not list submodules of ${repository.path}`, e)
-      return []
-    }
-  }
-
-  /**
-   * Add the submodule as a repository (or find it if already added), put it
-   * in its parent's custom group if it has no group yet, and switch to it.
-   */
-  private onOpenSubmodule = async (
-    parent: Repository,
-    submodulePath: string
-  ) => {
-    const fullPath = Path.join(parent.path, submodulePath)
-    const [submodule] = await this.props.dispatcher.addRepositories([fullPath])
-    if (submodule === undefined) {
-      return
-    }
-
-    const parentGroup = this.getCurrentCustomGroup(parent)
-    if (
-      parentGroup !== undefined &&
-      this.getCurrentCustomGroup(submodule) === undefined
-    ) {
-      addRepositoryToGroup(parentGroup, submodule.id)
-    }
-
-    this.props.onSelectionChanged(submodule)
-  }
+  private onOpenSubmodule = (parent: Repository, submodulePath: string) =>
+    openSubmodule(
+      this.props.dispatcher,
+      parent,
+      submodulePath,
+      this.props.repositories
+    )
 
   private getCurrentCustomGroup(repository: Repositoryish) {
     const { groups, assignments } = this.state.customGroups
@@ -544,7 +529,8 @@ export class RepositoriesList extends React.Component<
       this.props.localRepositoryStateLookup,
       this.props.recentRepositories,
       this.props.accounts,
-      this.state.customGroups
+      this.state.customGroups,
+      this.state.submoduleParents
     )
     this.firstGroupKey =
       groups.length > 0 ? getGroupKey(groups[0].identifier) : null
@@ -581,6 +567,7 @@ export class RepositoriesList extends React.Component<
             filterText: this.props.filterText,
             accounts: this.props.accounts,
             customGroups: this.state.customGroups,
+            submoduleParents: this.state.submoduleParents,
           }}
           onItemContextMenu={this.onItemContextMenu}
           getGroupAriaLabel={this.getGroupAriaLabelGetter(groups)}
