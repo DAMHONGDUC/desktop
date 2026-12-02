@@ -51,9 +51,6 @@ interface IChangesProps {
 
   /** Whether or not to show the diff check marks indicating inclusion in a commit */
   readonly showDiffCheckMarks: boolean
-
-  /** Called when the user opens the diff options popover */
-  readonly onDiffOptionsOpened: () => void
 }
 
 export class Changes extends React.Component<IChangesProps, {}> {
@@ -105,12 +102,6 @@ export class Changes extends React.Component<IChangesProps, {}> {
         <DiffHeader
           path={this.props.file.path}
           status={this.props.file.status}
-          diff={this.props.diff}
-          showSideBySideDiff={this.props.showSideBySideDiff}
-          onShowSideBySideDiffChanged={this.onShowSideBySideDiffChanged}
-          hideWhitespaceInDiff={this.props.hideWhitespaceInDiff}
-          onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
-          onDiffOptionsOpened={this.props.onDiffOptionsOpened}
         />
 
         <SeamlessDiffSwitcher
@@ -134,10 +125,6 @@ export class Changes extends React.Component<IChangesProps, {}> {
         />
       </div>
     )
-  }
-
-  private onShowSideBySideDiffChanged = (showSideBySideDiff: boolean) => {
-    this.props.dispatcher.onShowSideBySideDiffChanged(showSideBySideDiff)
   }
 
   private onHideWhitespaceInDiffChanged = (hideWhitespaceInDiff: boolean) => {

@@ -536,15 +536,10 @@ export class RepositoryView extends React.Component<
         onOpenBinaryFile={this.onOpenBinaryFile}
         onOpenSubmodule={this.onOpenSubmodule}
         onChangeImageDiffType={this.onChangeImageDiffType}
-        onDiffOptionsOpened={this.onDiffOptionsOpened}
         showDragOverlay={showDragOverlay}
         accounts={this.props.accounts}
       />
     )
-  }
-
-  private onDiffOptionsOpened = () => {
-    this.props.dispatcher.incrementMetric('diffOptionsViewedCount')
   }
 
   private onTutorialCompletionAnnounced = () => {
@@ -640,7 +635,6 @@ export class RepositoryView extends React.Component<
           askForConfirmationOnDiscardChanges={
             this.props.askForConfirmationOnDiscardChanges
           }
-          onDiffOptionsOpened={this.onDiffOptionsOpened}
         />
       )
     }

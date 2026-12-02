@@ -81,9 +81,6 @@ interface ISelectedCommitsProps {
    */
   readonly onChangeImageDiffType: (type: ImageDiffType) => void
 
-  /** Called when the user opens the diff options popover */
-  readonly onDiffOptionsOpened: () => void
-
   /** Whether or not to show the drag overlay */
   readonly showDragOverlay: boolean
 
@@ -184,18 +181,7 @@ export class SelectedCommits extends React.Component<
 
     const { path, status } = selectedFile
 
-    return (
-      <DiffHeader
-        diff={this.props.currentDiff}
-        path={path}
-        status={status}
-        showSideBySideDiff={this.props.showSideBySideDiff}
-        onShowSideBySideDiffChanged={this.onShowSideBySideDiffChanged}
-        hideWhitespaceInDiff={this.props.hideWhitespaceInDiff}
-        onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
-        onDiffOptionsOpened={this.props.onDiffOptionsOpened}
-      />
-    )
+    return <DiffHeader path={path} status={status} />
   }
 
   private renderCommitSummary(commits: ReadonlyArray<Commit>) {
@@ -236,10 +222,6 @@ export class SelectedCommits extends React.Component<
       this.props.repository,
       this.props.selectedFile as CommittedFileChange
     )
-  }
-
-  private onShowSideBySideDiffChanged = (showSideBySideDiff: boolean) => {
-    this.props.dispatcher.onShowSideBySideDiffChanged(showSideBySideDiff)
   }
 
   private onCommitSummaryReset = () => {
