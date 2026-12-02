@@ -111,23 +111,15 @@
   }
 
   // Custom groups and the system Default group share one band: a wash of
-  // the group's accent fading to the right, with the normal text color. Only the accent differs: GitHub blue for
-  // custom groups, yellow for Default.
+  // yellow fading to the right, with the normal text color.
   .custom-group-header,
   .default-group-header {
+    --group-accent: var(--status-pending-color);
     color: var(--text-color);
     font-size: 13px;
     font-weight: var(--font-weight-semibold);
     padding-left: calc(var(--spacing) + 2px);
     background: linear-gradient(90deg, color-mix(in srgb, var(--group-accent) 30%, transparent), color-mix(in srgb, var(--group-accent) 6%, transparent));
-  }
-
-  .custom-group-header {
-    --group-accent: #{$blue};
-  }
-
-  .default-group-header {
-    --group-accent: var(--status-pending-color);
   }
 
   // The row itself stays clear and its content wrapper carries the group
