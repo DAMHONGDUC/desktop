@@ -1,3 +1,5 @@
+// Must stay first: it may switch the data folder (see lib/release-data.ts).
+import './use-release-data'
 import '../lib/logging/main/install'
 
 import {
