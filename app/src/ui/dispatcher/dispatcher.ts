@@ -1196,6 +1196,16 @@ export class Dispatcher {
     return this.appStore._resetPushPullButtonWidth()
   }
 
+  /** Set the width of the toolbar's Stashes button. */
+  public setStashesButtonWidth(width: number): Promise<void> {
+    return this.appStore._setStashesButtonWidth(width)
+  }
+
+  /** Reset the width of the toolbar's Stashes button to its default. */
+  public resetStashesButtonWidth(): Promise<void> {
+    return this.appStore._resetStashesButtonWidth()
+  }
+
   /** Set the width of the toolbar's Submodules button. */
   public setSubmodulesButtonWidth(width: number): Promise<void> {
     return this.appStore._setSubmodulesButtonWidth(width)
