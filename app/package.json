@@ -1,6 +1,6 @@
 {
   "name": "desktop",
-  "productName": "GitHub Desktop Custom",
+  "productName": "Custom GitHub",
   "bundleID": "com.github.GitHubClientCustom",
   "companyName": "GitHub, Inc.",
   "version": "3.7.1",
