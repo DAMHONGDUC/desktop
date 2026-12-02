@@ -527,7 +527,7 @@ export class AppWindow {
     this.screenCheckTimer = setTimeout(() => {
       this.screenCheckTimer = null
       this.checkScreen()
-    }, 500)
+    }, 250)
   }
 
   private checkScreen() {
@@ -560,8 +560,12 @@ export class AppWindow {
     log.info(
       `[AppWindow] screen changed (${previous.id} -> ${display.id}), fitting the window`
     )
-    this.fitWindowToScreen()
-    ipcWebContents.send(this.window.webContents, 'window-fitted-to-screen')
+    const contentWidth = this.fitWindowToScreen()
+    ipcWebContents.send(
+      this.window.webContents,
+      'window-fitted-to-screen',
+      contentWidth
+    )
   }
 
   /**
@@ -569,7 +573,7 @@ export class AppWindow {
    * (a git client wants height for diffs and file lists), no smaller than
    * its minimum, and center it there.
    */
-  public fitWindowToScreen() {
+  public fitWindowToScreen(): number {
     if (this.window.isFullScreen()) {
       this.window.setFullScreen(false)
     }
@@ -577,16 +581,27 @@ export class AppWindow {
       this.window.unmaximize()
     }
 
-    const area = screen.getDisplayMatching(this.window.getBounds()).workArea
+    const bounds = this.window.getBounds()
+    const frameWidth = bounds.width - this.window.getContentBounds().width
+    const area = screen.getDisplayMatching(bounds).workArea
     const width = Math.max(this.minWidth, Math.round(area.width * 0.75))
     const height = Math.max(this.minHeight, Math.round(area.height * 0.85))
-    this.window.setBounds({
-      x: area.x + Math.round((area.width - width) / 2),
-      y: area.y + Math.round((area.height - height) / 2),
-      width,
-      height,
-    })
+    // Animated (on macOS) so the window glides to its new size and place
+    // rather than jumping.
+    this.window.setBounds(
+      {
+        x: area.x + Math.round((area.width - width) / 2),
+        y: area.y + Math.round((area.height - height) / 2),
+        width,
+        height,
+      },
+      true
+    )
     this.lastDisplay = this.currentDisplay()
+
+    // The content width the window ends at, so the renderer can lay out for
+    // it before the animation is over.
+    return width - frameWidth
   }
 
   public closeWindow() {

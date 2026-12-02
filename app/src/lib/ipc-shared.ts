@@ -79,7 +79,7 @@ export type RequestChannels = {
   'maximize-window': () => void
   'unmaximize-window': () => void
   'set-auto-fit-window-to-screen': (enabled: boolean) => void
-  'window-fitted-to-screen': () => void
+  'window-fitted-to-screen': (contentWidth: number) => void
   'close-window': () => void
   'auto-updater-error': (error: Error) => void
   'auto-updater-checking-for-update': () => void
@@ -134,7 +134,7 @@ export type RequestResponseChannels = {
     options: Electron.OpenDialogOptions
   ) => Promise<string | null>
   'is-window-maximized': () => Promise<boolean>
-  'fit-window-to-screen': () => Promise<void>
+  'fit-window-to-screen': () => Promise<number>
   'get-apple-action-on-double-click': () => Promise<Electron.AppleActionOnDoubleClickPref>
   'should-use-dark-colors': () => Promise<boolean>
   'save-guid': (guid: string) => Promise<void>

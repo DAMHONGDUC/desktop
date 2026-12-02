@@ -560,8 +560,9 @@ app.on('ready', () => {
 
   ipcMain.on('unmaximize-window', () => mainWindow?.unmaximizeWindow())
 
-  ipcMain.handle('fit-window-to-screen', async () =>
-    mainWindow?.fitWindowToScreen()
+  ipcMain.handle(
+    'fit-window-to-screen',
+    async () => mainWindow?.fitWindowToScreen() ?? 0
   )
 
   ipcMain.on('set-auto-fit-window-to-screen', (_, enabled) =>
