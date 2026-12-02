@@ -156,6 +156,7 @@ import {
 } from './repositories-list/open-submodule'
 import { findSubmoduleParent } from '../lib/submodule-repositories'
 import { SubmodulesDropdown } from './toolbar/submodules-dropdown'
+import { StashesDropdown } from './toolbar/stashes-dropdown'
 import { ThankYou } from './thank-you'
 import {
   getUserContributions,
@@ -3797,6 +3798,24 @@ export class App extends React.Component<IAppProps, IAppState> {
     )
   }
 
+  private renderStashesToolbarButton() {
+    const selection = this.state.selectedState
+    if (selection == null || selection.type !== SelectionType.Repository) {
+      return null
+    }
+
+    const { changesState } = selection.state
+    return (
+      <StashesDropdown
+        dispatcher={this.props.dispatcher}
+        repository={selection.repository}
+        stashes={changesState.allStashEntries}
+        hasChanges={changesState.workingDirectory.files.length > 0}
+        enableFocusTrap={this.state.currentPopup === null}
+      />
+    )
+  }
+
   private renderPushPullToolbarButton() {
     const selection = this.state.selectedState
     if (!selection || selection.type !== SelectionType.Repository) {
@@ -4130,6 +4149,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         {this.renderWorktreeToolbarButton()}
         {this.renderBranchToolbarButton()}
         {this.renderPushPullToolbarButton()}
+        {this.renderStashesToolbarButton()}
         {this.renderSubmodulesToolbarButton()}
         {this.renderSubmoduleBackButton()}
       </Toolbar>
