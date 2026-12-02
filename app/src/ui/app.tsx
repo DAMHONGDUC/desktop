@@ -50,6 +50,7 @@ import { DeleteBranch, DeleteRemoteBranch } from './delete-branch'
 import { CloningRepositoryView } from './cloning-repository'
 import {
   Toolbar,
+  ToolbarButton,
   ToolbarDropdown,
   DropdownState,
   PushPullButton,
@@ -149,6 +150,11 @@ import classNames from 'classnames'
 import { MoveToApplicationsFolder } from './move-to-applications-folder'
 import { ChangeRepositoryAlias } from './change-repository-alias/change-repository-alias-dialog'
 import { RepositoryGroupNameDialog } from './repositories-list/repository-group-name-dialog'
+import {
+  getSubmodulePaths,
+  openSubmodule,
+} from './repositories-list/open-submodule'
+import { findSubmoduleParent } from '../lib/submodule-repositories'
 import { ThankYou } from './thank-you'
 import {
   getUserContributions,
@@ -3632,6 +3638,15 @@ export class App extends React.Component<IAppProps, IAppState> {
 
     const tooltip = repository && !isOpen ? repository.path : undefined
 
+    // A submodule opened from its parent shows "parent ›" above its own name.
+    const parent = this.getSubmoduleParent()
+    const description =
+      parent !== null
+        ? `${parent.alias ?? parent.name} ›`
+        : __DARWIN__
+        ? 'Current Repository'
+        : 'Current repository'
+
     const foldoutWidth = clamp(this.state.sidebarWidth)
 
     const foldoutStyle: React.CSSProperties = {
@@ -3652,7 +3667,7 @@ export class App extends React.Component<IAppProps, IAppState> {
       <ToolbarDropdown
         icon={icon}
         title={title}
-        description={__DARWIN__ ? 'Current Repository' : 'Current repository'}
+        description={description}
         tooltip={tooltip}
         foldoutStyle={foldoutStyle}
         onContextMenu={this.onRepositoryToolbarButtonContextMenu}
@@ -3664,11 +3679,20 @@ export class App extends React.Component<IAppProps, IAppState> {
     )
   }
 
-  private onRepositoryToolbarButtonContextMenu = () => {
+  private onRepositoryToolbarButtonContextMenu = async () => {
     const repository = this.state.selectedState?.repository
     if (repository === undefined) {
       return
     }
+
+    const submodulePaths = await getSubmodulePaths(repository)
+    const onOpenSubmodule = (parent: Repository, submodulePath: string) =>
+      openSubmodule(
+        this.props.dispatcher,
+        parent,
+        submodulePath,
+        this.state.repositories
+      )
 
     const onChangeRepositoryAlias = (repository: Repository) => {
       this.props.dispatcher.showPopup({
@@ -3712,9 +3736,46 @@ export class App extends React.Component<IAppProps, IAppState> {
       shellLabel: this.state.useCustomShell
         ? undefined
         : this.state.selectedShell,
+      submodulePaths,
+      onOpenSubmodule,
     })
 
     showContextualMenu(items)
+  }
+
+  /** The parent of the selected repository if it was opened as a submodule. */
+  private getSubmoduleParent(): Repository | null {
+    const repository = this.state.selectedState?.repository
+    if (!(repository instanceof Repository)) {
+      return null
+    }
+    const parent = findSubmoduleParent(repository, this.state.repositories)
+    return parent instanceof Repository ? parent : null
+  }
+
+  /** Back to the parent repository, shown while a submodule is open. */
+  private renderSubmoduleBackButton() {
+    const parent = this.getSubmoduleParent()
+    if (parent === null) {
+      return null
+    }
+    const name = parent.alias ?? parent.name
+    return (
+      <ToolbarButton
+        className="submodule-back-button"
+        icon={octicons.arrowLeft}
+        tooltip={`Back to ${name}`}
+        ariaLabel={`Back to ${name}`}
+        onClick={this.onSubmoduleBack}
+      />
+    )
+  }
+
+  private onSubmoduleBack = () => {
+    const parent = this.getSubmoduleParent()
+    if (parent !== null) {
+      this.props.dispatcher.selectRepository(parent)
+    }
   }
 
   private renderPushPullToolbarButton() {
@@ -4045,6 +4106,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     return (
       <Toolbar id="desktop-app-toolbar">
         <div className="sidebar-section" style={{ width }}>
+          {this.renderSubmoduleBackButton()}
           {this.renderRepositoryToolbarButton()}
         </div>
         {this.renderWorktreeToolbarButton()}

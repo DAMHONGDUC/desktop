@@ -45,6 +45,13 @@
       width: 39px;
       flex-shrink: 0;
     }
+    // Back to the parent repository while a submodule is open.
+    &.submodule-back-button {
+      flex-grow: 0;
+      flex-shrink: 0;
+      width: 39px;
+      border-right: var(--base-border);
+    }
   }
 }
 
