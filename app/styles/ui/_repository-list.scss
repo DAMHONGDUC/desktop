@@ -148,7 +148,7 @@
     }
 
     &:not(.not-selectable):hover {
-      background-color: transparent;
+      background: none;
 
       > .list-item-content-wrapper {
         background: var(--list-item-hover-background-color);
@@ -156,39 +156,20 @@
     }
   }
 
-  // Repositories hang off a rail in their group's accent, running down the
-  // left of the group: drawn on the full-height row so it stays unbroken
-  // across the gaps between highlights, which start just right of it.
-  .list-item:has(> .list-item-content-wrapper > .repository-list-item) {
-    --rail-left: calc(var(--spacing) + 4px);
-
-    background: linear-gradient(var(--group-accent), var(--group-accent)) var(--rail-left) 0 / 2px 100% no-repeat;
-
-    > .list-item-content-wrapper {
-      margin-left: calc(var(--rail-left) + 2px);
-    }
-  }
-
-  .list-item:has(.repository-list-item.in-custom-group) {
-    --group-accent: #{$blue};
-  }
-
-  .list-item:has(.repository-list-item.in-default-group) {
-    --group-accent: var(--status-pending-color);
-  }
-
-  // The selected repository: a quiet gray fill rather than the solid blue,
-  // keeping the normal text color so it doesn't compete with group colors.
+  // The selected repository: a 1px border of the selection color on all four
+  // sides instead of a solid fill, keeping the normal text color.
   .list-item.selected,
   .list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
     --text-color: inherit;
     --text-secondary-color: inherit;
+    --selected-accent: var(--box-selected-active-background-color);
 
     color: var(--text-color);
-    background-color: transparent;
+    background: none;
 
     > .list-item-content-wrapper {
-      background: var(--box-selected-background-color);
+      background: none;
+      box-shadow: inset 0 0 0 1px var(--selected-accent);
     }
   }
 
