@@ -109,6 +109,7 @@ import {
   executeMenuItem,
   moveToApplicationsFolder,
   isWindowFocused,
+  fitWindowToScreen,
 } from '../main-process-proxy'
 import {
   CommitStatusStore,
@@ -1255,8 +1256,23 @@ export class Dispatcher {
     return this.appStore._resetSidebarWidth()
   }
 
-  /** Lay out the toolbar's buttons afresh for the window's width. */
-  public resetToolbarLayout(): Promise<void> {
+  /**
+   * Size the window to two thirds of the screen, centered, then lay out the
+   * toolbar's buttons afresh for its new width.
+   */
+  public async resetToolbarLayout(): Promise<void> {
+    const resized = new Promise<void>(resolve => {
+      const done = () => {
+        window.removeEventListener('resize', done)
+        window.clearTimeout(timeout)
+        resolve()
+      }
+      // An unchanged size fires no resize event.
+      const timeout = window.setTimeout(done, 500)
+      window.addEventListener('resize', done)
+    })
+    await fitWindowToScreen()
+    await resized
     return this.appStore._resetToolbarLayout()
   }
 
