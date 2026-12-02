@@ -19,6 +19,13 @@
   .foldout {
     background: var(--background-color);
     color: var(--text-color);
+
+    // A frame and a soft shadow lift the foldout off the content behind
+    // it, whose edge it would otherwise blend into.
+    border: var(--base-border);
+    border-top: none;
+    border-radius: 0 0 var(--border-radius) var(--border-radius);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
   }
 }
 
