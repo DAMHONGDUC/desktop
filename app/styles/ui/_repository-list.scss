@@ -14,7 +14,7 @@
   min-width: inherit;
 
   // Lines between the filter row and the groups, and between groups.
-  --group-divider-color: color-mix(in srgb, var(--text-secondary-color) 35%, transparent);
+  --group-divider-color: var(--box-border-color);
 
   /**
    * Container for repository list items in the sidebar
