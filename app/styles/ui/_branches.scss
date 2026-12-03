@@ -25,6 +25,55 @@
     margin: var(--spacing) auto;
   }
 
+  // Branch rows highlight like the repository list's (_repository-list.scss):
+  // a square-cornered band inset from the list's edges, a soft wash of the
+  // selection color for the selected branch, with a bold name and an icon in
+  // that color.
+  .branches-list .list-item {
+    > .list-item-content-wrapper {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+
+    &:not(.not-selectable) > .list-item-content-wrapper {
+      margin-left: var(--spacing-half);
+      margin-right: var(--spacing-half);
+    }
+
+    &:not(.not-selectable):hover {
+      background: none;
+
+      > .list-item-content-wrapper {
+        background: var(--list-item-hover-background-color);
+      }
+    }
+  }
+
+  .branches-list .list-item.selected,
+  .branches-list .list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
+    --text-color: inherit;
+    --text-secondary-color: inherit;
+    --selected-accent: var(--box-selected-active-background-color);
+
+    color: var(--text-color);
+    background: none;
+
+    > .list-item-content-wrapper {
+      background: color-mix(in srgb, var(--selected-accent) 22%, transparent);
+    }
+
+    .branches-list-item {
+      .name {
+        font-weight: var(--font-weight-semibold);
+      }
+
+      .icon {
+        color: color-mix(in srgb, var(--selected-accent) 55%, var(--text-color));
+      }
+    }
+  }
+
   .branches-list-item {
     height: 100%;
 
