@@ -18,9 +18,16 @@
   display: flex;
   flex-direction: column;
   padding: var(--spacing-half) 0;
-  // Taller than a short window: it scrolls.
-  max-height: calc(100vh - 60px);
+  // Taller than the room under the toolbar: it scrolls within the foldout,
+  // which is as tall as that room.
+  box-sizing: border-box;
+  max-height: 100%;
   overflow-y: auto;
+
+  // Kept at their height, so the column scrolls rather than squeezes them.
+  > * {
+    flex-shrink: 0;
+  }
 
   .toolbar-settings-row {
     display: flex;
