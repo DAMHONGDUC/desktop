@@ -7,6 +7,57 @@
   width: 100%;
   min-height: 0;
 
+  // Rows highlight like the repository and branch lists (_branches.scss): a
+  // rounded pill inset from the list's edges on hover, and a soft wash of the
+  // selection color, a bold name and an icon in that color for the current
+  // worktree and the row picked with the keyboard.
+  .list-item {
+    > .list-item-content-wrapper {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+
+    &:not(.not-selectable) > .list-item-content-wrapper {
+      margin-left: var(--spacing-half);
+      margin-right: var(--spacing-half);
+      border-radius: var(--border-radius);
+    }
+
+    &:not(.not-selectable):hover {
+      background: none;
+
+      > .list-item-content-wrapper {
+        background: var(--list-item-hover-background-color);
+      }
+    }
+  }
+
+  .list-item.selected,
+  .list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode),
+  .list-item:has(.current-worktree) {
+    --text-color: inherit;
+    --text-secondary-color: inherit;
+    --selected-accent: var(--box-selected-active-background-color);
+
+    color: var(--text-color);
+    background: none;
+
+    > .list-item-content-wrapper {
+      background: color-mix(in srgb, var(--selected-accent) 22%, transparent);
+    }
+
+    .worktrees-list-item {
+      .name {
+        font-weight: var(--font-weight-semibold);
+      }
+
+      .icon {
+        color: color-mix(in srgb, var(--selected-accent) 55%, var(--text-color));
+      }
+    }
+  }
+
   .worktrees-list-item {
     height: 100%;
     display: flex;
