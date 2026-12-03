@@ -7794,6 +7794,12 @@ export class AppStore extends TypedBaseStore<IAppState> {
       value: defaultWorktreeDropdownWidth,
     }
 
+    // The Branches and Submodules popups go back to their default width too.
+    this.branchPopupWidth = null
+    this.submodulesPopupWidth = null
+    localStorage.removeItem(branchPopupWidthKey)
+    localStorage.removeItem(submodulesPopupWidthKey)
+
     // Narrow windows: the constraints shrink what doesn't fit.
     this.updateResizableConstraints()
     this.emitUpdate()
