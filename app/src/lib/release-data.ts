@@ -1,7 +1,7 @@
 /**
- * Lets a development build run on the release app's data: its repository
- * list, settings and saved credentials. Start the development build with
- * DESKTOP_USE_RELEASE_DATA=1 to turn it on.
+ * A development build runs on the release app's data: its repository list,
+ * settings and saved credentials. Start the development build with
+ * DESKTOP_USE_RELEASE_DATA=0 to give it a data folder of its own.
  *
  * Quit the release app first. Both apps on one data folder at once can
  * corrupt it; the single-instance lock (keyed by the data folder) makes the
@@ -13,7 +13,7 @@ export const ReleaseDataFolderName = 'Custom GitHub'
 
 /** Whether this build should read and write the release app's data. */
 export function usesReleaseData(): boolean {
-  return __DEV__ && process.env.DESKTOP_USE_RELEASE_DATA === '1'
+  return __DEV__ && process.env.DESKTOP_USE_RELEASE_DATA !== '0'
 }
 
 /**
