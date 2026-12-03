@@ -560,7 +560,7 @@ const branchDropdownWidthConfigKey: string = 'branch-dropdown-width'
 const defaultWorktreeDropdownWidth: number = 230
 const worktreeDropdownWidthConfigKey: string = 'worktree-dropdown-width'
 
-const defaultPushPullButtonWidth: number = 230
+const defaultPushPullButtonWidth: number = 320
 const pushPullButtonWidthConfigKey: string = 'push-pull-button-width'
 
 /** The least room the Submodules button keeps; it fills what's left. */
