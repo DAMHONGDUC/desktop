@@ -96,8 +96,10 @@
   }
 }
 
-// The cell takes up any room left before the toolbar's end (up to its
-// maximum), rather than leaving it empty beside the gear.
+// The cell takes up any room left before the toolbar's end, past the
+// maximum it can be dragged to (which keeps room for a Submodules button
+// that's often narrower), rather than leaving it empty beside the gear.
 #desktop-app-toolbar > .resizable-component:has(> .push-pull-group) {
   flex-grow: 1;
+  max-width: none !important;
 }
