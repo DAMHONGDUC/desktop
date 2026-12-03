@@ -3,6 +3,7 @@ import { Dispatcher } from '../dispatcher'
 import * as octicons from '../octicons/octicons.generated'
 import { ToolbarDropdown, DropdownState } from './dropdown'
 import { Octicon } from '../octicons'
+import { getName, getVersion } from '../lib/app-proxy'
 import { CommitOptions } from '../../lib/app-state'
 import {
   DefaultLayoutSizes,
@@ -280,10 +281,18 @@ export class ToolbarSettingsDropdown extends React.Component<
           <span className="toolbar-settings-label">
             {__DARWIN__ ? 'Default Sizes' : 'Default sizes'}
           </span>
-          <Octicon className="toolbar-settings-icon" symbol={octicons.undo} />
+          <Octicon
+            className="toolbar-settings-icon"
+            symbol={octicons.screenNormal}
+          />
         </button>
         <div className="toolbar-settings-hint">
           % of the screen. Applied by Reset Toolbar Layout.
+        </div>
+        <div className="toolbar-settings-separator" />
+        <div className="toolbar-settings-version">
+          {getName()} {getVersion()}
+          {__DEV__ ? ` (${__SHA__.substring(0, 7)})` : ''}
         </div>
       </div>
     )
