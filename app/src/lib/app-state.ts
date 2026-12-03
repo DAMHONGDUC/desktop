@@ -352,6 +352,9 @@ export interface IAppState {
   /** The Submodules popup's width, in pixels. */
   readonly submodulesPopupWidth: number
 
+  /** The Worktrees popup's width, in pixels. */
+  readonly worktreePopupWidth: number
+
   /**
    * A map keyed on a user account (GitHub.com or GitHub Enterprise)
    * containing an object with repositories that the authenticated
@@ -1266,3 +1269,6 @@ export interface IPullRequestState {
   /** The result of merging the pull request branch into the base branch */
   readonly mergeStatus: MergeTreeResult | null
 }
+
+/** A toolbar popup whose width the user drags (see PopupResizeHandle). */
+export type ToolbarPopup = 'branch' | 'submodules' | 'worktree'

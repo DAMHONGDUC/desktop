@@ -213,6 +213,7 @@ import {
   IConstrainedValue,
   ICompareState,
   CommitOptions,
+  ToolbarPopup,
 } from '../app-state'
 import {
   findEditorOrDefault,
@@ -533,12 +534,16 @@ const defaultSidebarPercent = 30
 const maximumSidebarPercent = 42
 /** The file lists' default width (History, stashes), % of the window. */
 const defaultFileListPercent = 24
-/** The Branches and Submodules popups' default width, % of the window. */
+/** The Branches, Submodules and Worktrees popups' default width, % of the window. */
 const defaultToolbarPopupPercent = 40
 /** How narrow those popups can be dragged. */
 const minimumToolbarPopupWidth = 300
-const branchPopupWidthKey = 'branch-popup-width'
-const submodulesPopupWidthKey = 'submodules-popup-width'
+/** Where each popup's dragged width is kept. */
+const toolbarPopupWidthKeys: Record<ToolbarPopup, string> = {
+  branch: 'branch-popup-width',
+  submodules: 'submodules-popup-width',
+  worktree: 'worktree-popup-width',
+}
 
 // Placeholders until the window's width is known (see
 // getDefaultSidebarWidth and getDefaultFileListWidth).
@@ -845,10 +850,12 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private blockAICoAuthorCommits: boolean = true
   private autoFitWindowToScreen: boolean = true
   private layoutSizes: ILayoutSizes = DefaultLayoutSizes
-  /** The Branches popup's width, dragged by its right edge; null: default. */
-  private branchPopupWidth: number | null = null
-  /** The Submodules popup's width, dragged by its left edge; null: default. */
-  private submodulesPopupWidth: number | null = null
+  /** Each toolbar popup's width as dragged; null for the default. */
+  private toolbarPopupWidths: Record<ToolbarPopup, number | null> = {
+    branch: null,
+    submodules: null,
+    worktree: null,
+  }
 
   private preferAbsoluteDates: boolean = false
 
@@ -1550,10 +1557,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
       blockAICoAuthorCommits: this.blockAICoAuthorCommits,
       autoFitWindowToScreen: this.autoFitWindowToScreen,
       layoutSizes: this.layoutSizes,
-      branchPopupWidth: this.getToolbarPopupWidth(this.branchPopupWidth),
-      submodulesPopupWidth: this.getToolbarPopupWidth(
-        this.submodulesPopupWidth
-      ),
+      branchPopupWidth: this.getToolbarPopupWidth('branch'),
+      submodulesPopupWidth: this.getToolbarPopupWidth('submodules'),
+      worktreePopupWidth: this.getToolbarPopupWidth('worktree'),
       preferAbsoluteDates: this.preferAbsoluteDates,
       updateState: updateStore.state,
       commitMessageGenerationDisclaimerLastSeen:
@@ -2784,8 +2790,11 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.blockAICoAuthorCommits = getBoolean(blockAICoAuthorCommitsKey, true)
     this.autoFitWindowToScreen = getBoolean(autoFitWindowToScreenKey, true)
     setAutoFitWindowToScreen(this.autoFitWindowToScreen)
-    this.branchPopupWidth = getNumber(branchPopupWidthKey) ?? null
-    this.submodulesPopupWidth = getNumber(submodulesPopupWidthKey) ?? null
+    this.toolbarPopupWidths = {
+      branch: getNumber(toolbarPopupWidthKeys.branch) ?? null,
+      submodules: getNumber(toolbarPopupWidthKeys.submodules) ?? null,
+      worktree: getNumber(toolbarPopupWidthKeys.worktree) ?? null,
+    }
     this.layoutSizes = normalizeLayoutSizes(
       getObject<Partial<ILayoutSizes>>(layoutSizesKey) ?? {}
     )
@@ -7798,11 +7807,11 @@ export class AppStore extends TypedBaseStore<IAppState> {
       value: defaultWorktreeDropdownWidth,
     }
 
-    // The Branches and Submodules popups go back to their default width too.
-    this.branchPopupWidth = null
-    this.submodulesPopupWidth = null
-    localStorage.removeItem(branchPopupWidthKey)
-    localStorage.removeItem(submodulesPopupWidthKey)
+    // The toolbar popups go back to their default width too.
+    this.toolbarPopupWidths = { branch: null, submodules: null, worktree: null }
+    for (const key of Object.values(toolbarPopupWidthKeys)) {
+      localStorage.removeItem(key)
+    }
 
     // Narrow windows: the constraints shrink what doesn't fit.
     this.updateResizableConstraints()
@@ -12902,30 +12911,23 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   /** A popup's width: as dragged, or the default share of the window. */
-  private getToolbarPopupWidth(width: number | null) {
+  private getToolbarPopupWidth(popup: ToolbarPopup) {
     return Math.max(
       minimumToolbarPopupWidth,
-      width ?? percentOf(defaultToolbarPopupPercent, window.innerWidth)
+      this.toolbarPopupWidths[popup] ??
+        percentOf(defaultToolbarPopupPercent, window.innerWidth)
     )
   }
 
   /**
-   * Set the width of the Branches or Submodules popup, as dragged, or null
-   * for the default; each keeps its own, between launches.
+   * Set the width of a toolbar popup (Branches, Submodules, Worktrees), as
+   * dragged, or null for the default; each keeps its own, between launches.
    *
    * This shouldn't be called directly. See 'Dispatcher'.
    */
-  public _setToolbarPopupWidth(
-    popup: 'branch' | 'submodules',
-    width: number | null
-  ) {
-    const key =
-      popup === 'branch' ? branchPopupWidthKey : submodulesPopupWidthKey
-    if (popup === 'branch') {
-      this.branchPopupWidth = width
-    } else {
-      this.submodulesPopupWidth = width
-    }
+  public _setToolbarPopupWidth(popup: ToolbarPopup, width: number | null) {
+    const key = toolbarPopupWidthKeys[popup]
+    this.toolbarPopupWidths = { ...this.toolbarPopupWidths, [popup]: width }
     if (width === null) {
       localStorage.removeItem(key)
     } else {

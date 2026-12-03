@@ -24,6 +24,7 @@ import {
   MultiCommitOperationConflictState,
   IMultiCommitOperationState,
   CommitOptions,
+  ToolbarPopup,
 } from '../../lib/app-state'
 import { assertNever, fatalError } from '../../lib/fatal-error'
 import {
@@ -4481,11 +4482,8 @@ export class Dispatcher {
     return this.appStore._setLayoutSizes(sizes)
   }
 
-  /** Set the Branches or Submodules popup's width, or null for the default. */
-  public setToolbarPopupWidth(
-    popup: 'branch' | 'submodules',
-    width: number | null
-  ) {
+  /** Set a toolbar popup's width, or null for the default. */
+  public setToolbarPopupWidth(popup: ToolbarPopup, width: number | null) {
     return this.appStore._setToolbarPopupWidth(popup, width)
   }
 
