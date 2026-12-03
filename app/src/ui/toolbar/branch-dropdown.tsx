@@ -223,11 +223,11 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
 
     // Properties to override the default foldout style for the branch dropdown.
     // The min width of the foldout is different from `branchDropdownWidth.min`
-    // because the branches list foldout min width we want set to 365px instead.
+    // because the branches list foldout min width we want set to 420px instead.
     const foldoutStyleOverrides: React.CSSProperties = {
       width: this.props.branchDropdownWidth.value,
       maxWidth: this.props.branchDropdownWidth.max,
-      minWidth: 365,
+      minWidth: 420,
     }
 
     return (
