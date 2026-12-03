@@ -4,6 +4,9 @@
   // doesn't grow like the other dropdowns.
   flex: 0 0 40px;
   width: 40px;
+  // Always the toolbar's last item, at its right edge, however much room
+  // the buttons before it leave.
+  margin-left: auto;
   border-left: var(--base-border);
 
   .toolbar-button.toolbar-settings-toolbar-button {
@@ -83,6 +86,14 @@
     padding: 2px var(--spacing) var(--spacing-half) calc(var(--spacing) * 2.5);
     color: var(--text-secondary-color);
     font-size: var(--font-size-sm);
+  }
+
+  // The app's name and version, last in the column.
+  .toolbar-settings-version {
+    padding: 2px var(--spacing) var(--spacing-half);
+    color: var(--text-secondary-color);
+    font-size: var(--font-size-sm);
+    user-select: text;
   }
 
   .toolbar-settings-separator {
