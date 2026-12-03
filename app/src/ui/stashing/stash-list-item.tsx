@@ -2,8 +2,6 @@ import * as React from 'react'
 import classNames from 'classnames'
 import { IStashListEntry } from '../../models/stash-entry'
 import { Button } from '../lib/button'
-import { Octicon } from '../octicons'
-import * as octicons from '../octicons/octicons.generated'
 import { RelativeTime } from '../relative-time'
 import { IMenuItem, showContextualMenu } from '../../lib/menu-item'
 
@@ -38,8 +36,9 @@ interface IStashListItemState {
 }
 
 /**
- * A stash in the sidebar's Stashes tab: click to see its changes, with
- * buttons to apply, pop, rename and drop it (also on right click).
+ * A stash in the sidebar's Stashes tab: its name and where it came from,
+ * click to see its changes; under them, buttons to apply, pop, rename and
+ * drop it (also on right click).
  */
 export class StashListItem extends React.Component<
   IStashListItemProps,
@@ -154,7 +153,6 @@ export class StashListItem extends React.Component<
     return (
       <span className="stash-actions">
         <Button
-          className="stash-text-action"
           size="small"
           onClick={this.onApply}
           disabled={disabled}
@@ -163,7 +161,6 @@ export class StashListItem extends React.Component<
           Apply
         </Button>
         <Button
-          className="stash-text-action"
           size="small"
           onClick={this.onPop}
           disabled={disabled}
@@ -171,23 +168,16 @@ export class StashListItem extends React.Component<
         >
           Pop
         </Button>
-        <Button
-          className="stash-action"
-          onClick={this.onStartRename}
-          disabled={disabled}
-          tooltip="Rename"
-          ariaLabel="Rename"
-        >
-          <Octicon symbol={octicons.pencil} />
+        <Button size="small" onClick={this.onStartRename} disabled={disabled}>
+          Rename
         </Button>
         <Button
-          className="stash-action danger"
+          className="stash-action-danger"
+          size="small"
           onClick={this.onAskDrop}
           disabled={disabled}
-          tooltip="Drop"
-          ariaLabel="Drop"
         >
-          <Octicon symbol={octicons.trash} />
+          Drop
         </Button>
       </span>
     )
