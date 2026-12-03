@@ -569,7 +569,7 @@ export class AppWindow {
   }
 
   /**
-   * Size the window to 75% of its screen's work area across and 85% down
+   * Size the window to 70% of its screen's work area across and 80% down
    * (a git client wants height for diffs and file lists), no smaller than
    * its minimum, and center it there.
    */
@@ -584,8 +584,8 @@ export class AppWindow {
     const bounds = this.window.getBounds()
     const frameWidth = bounds.width - this.window.getContentBounds().width
     const area = screen.getDisplayMatching(bounds).workArea
-    const width = Math.max(this.minWidth, Math.round(area.width * 0.75))
-    const height = Math.max(this.minHeight, Math.round(area.height * 0.85))
+    const width = Math.max(this.minWidth, Math.round(area.width * 0.7))
+    const height = Math.max(this.minHeight, Math.round(area.height * 0.8))
     // Animated (on macOS) so the window glides to its new size and place
     // rather than jumping.
     this.window.setBounds(
