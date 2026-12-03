@@ -5,6 +5,7 @@ import { Dispatcher } from '../dispatcher'
 import * as octicons from '../octicons/octicons.generated'
 import { Repository } from '../../models/repository'
 import { ToolbarDropdown, DropdownState } from './dropdown'
+import { PopupSizeToggle } from './popup-size-toggle'
 import {
   getSubmoduleStatuses,
   ISubmoduleStatus,
@@ -23,6 +24,10 @@ interface ISubmodulesDropdownProps {
    */
   readonly refreshKey: unknown
   readonly enableFocusTrap: boolean
+  /** The open foldout's width, shared with the Branches popup. */
+  readonly foldoutWidth: number
+  /** Whether the foldout is expanded (see PopupSizeToggle). */
+  readonly isFoldoutExpanded: boolean
 }
 
 interface ISubmodulesDropdownState {
@@ -38,16 +43,6 @@ const StateLabels: Record<SubmoduleState, string> = {
 }
 
 const shortSha = (sha: string) => sha.slice(0, 7)
-
-/**
- * The button sits at the toolbar's end, so the foldout hugs the window's
- * right edge instead of starting at the button and running off screen.
- */
-const foldoutStyleOverrides: React.CSSProperties = {
-  marginLeft: 0,
-  right: 0,
-  width: 380,
-}
 
 /**
  * The toolbar's Submodules button, as in Fork: shown only for a repository
@@ -149,8 +144,16 @@ export class SubmodulesDropdown extends React.Component<
     )
   }
 
+  private onToggleFoldoutSize = (expanded: boolean) =>
+    this.props.dispatcher.setToolbarPopupExpanded(expanded)
+
   private renderFoldout = () => (
     <div className="submodules-foldout">
+      <div className="submodules-foldout-header">Submodules</div>
+      <PopupSizeToggle
+        expanded={this.props.isFoldoutExpanded}
+        onToggle={this.onToggleFoldoutSize}
+      />
       <ul>{this.state.submodules.map(this.renderSubmodule)}</ul>
     </div>
   )
@@ -169,6 +172,14 @@ export class SubmodulesDropdown extends React.Component<
       changed > 0
         ? `${submodules.length} · ${changed} changed`
         : `${submodules.length} up to date`
+
+    // The button sits at the toolbar's end, so the foldout hugs the window's
+    // right edge instead of starting at the button and running off screen.
+    const foldoutStyleOverrides: React.CSSProperties = {
+      marginLeft: 0,
+      right: 0,
+      width: this.props.foldoutWidth,
+    }
 
     // The button fills the rest of the toolbar (see
     // _submodules-dropdown.scss).

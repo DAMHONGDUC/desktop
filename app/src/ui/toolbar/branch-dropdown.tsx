@@ -10,6 +10,7 @@ import {
 } from '../../models/repository'
 import { Resizable } from '../resizable'
 import { TipState } from '../../models/tip'
+import { PopupSizeToggle } from './popup-size-toggle'
 import { ToolbarDropdown, DropdownState } from './dropdown'
 import {
   FoldoutType,
@@ -44,8 +45,11 @@ interface IBranchDropdownProps {
   /** The width of the resizable branch dropdown button, as derived from AppState. */
   readonly branchDropdownWidth: IConstrainedValue
 
-  /** How narrow the open foldout gets, in pixels. */
-  readonly foldoutMinWidth: number
+  /** The open foldout's width, shared with the Submodules popup. */
+  readonly foldoutWidth: number
+
+  /** Whether the foldout is expanded (see PopupSizeToggle). */
+  readonly isFoldoutExpanded: boolean
 
   /** Whether or not the branch dropdown is currently open */
   readonly isOpen: boolean
@@ -111,26 +115,35 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     const tip = repositoryState.branchesState.tip
     const currentBranch = tip.kind === TipState.Valid ? tip.branch : null
     return (
-      <BranchesContainer
-        allBranches={branchesState.allBranches}
-        recentBranches={branchesState.recentBranches}
-        currentBranch={currentBranch}
-        defaultBranch={branchesState.defaultBranch}
-        dispatcher={this.props.dispatcher}
-        repository={this.props.repository}
-        selectedTab={this.props.selectedTab}
-        pullRequests={this.props.pullRequests}
-        currentPullRequest={this.props.currentPullRequest}
-        isLoadingPullRequests={this.props.isLoadingPullRequests}
-        emoji={this.props.emoji}
-        onDeleteBranch={this.onDeleteBranch}
-        onRenameBranch={this.onRenameBranch}
-        onCheckoutInNewWorktree={this.onCheckoutInNewWorktree}
-        onCheckoutPRInNewWorktree={this.onCheckoutPRInNewWorktree}
-        underlineLinks={this.props.underlineLinks}
-      />
+      <>
+        <PopupSizeToggle
+          expanded={this.props.isFoldoutExpanded}
+          onToggle={this.onToggleFoldoutSize}
+        />
+        <BranchesContainer
+          allBranches={branchesState.allBranches}
+          recentBranches={branchesState.recentBranches}
+          currentBranch={currentBranch}
+          defaultBranch={branchesState.defaultBranch}
+          dispatcher={this.props.dispatcher}
+          repository={this.props.repository}
+          selectedTab={this.props.selectedTab}
+          pullRequests={this.props.pullRequests}
+          currentPullRequest={this.props.currentPullRequest}
+          isLoadingPullRequests={this.props.isLoadingPullRequests}
+          emoji={this.props.emoji}
+          onDeleteBranch={this.onDeleteBranch}
+          onRenameBranch={this.onRenameBranch}
+          onCheckoutInNewWorktree={this.onCheckoutInNewWorktree}
+          onCheckoutPRInNewWorktree={this.onCheckoutPRInNewWorktree}
+          underlineLinks={this.props.underlineLinks}
+        />
+      </>
     )
   }
+
+  private onToggleFoldoutSize = (expanded: boolean) =>
+    this.props.dispatcher.setToolbarPopupExpanded(expanded)
 
   private onDropDownStateChanged = (state: DropdownState) => {
     // Don't allow opening the drop down when checkout is in progress
@@ -224,13 +237,11 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
       'nudge-arrow-up': this.props.shouldNudge,
     })
 
-    // Properties to override the default foldout style for the branch dropdown.
-    // The foldout is never narrower than the share of the window set in the
-    // toolbar gear, however narrow the button.
+    // The foldout is as wide as the Submodules popup, however wide the
+    // button, expanded or collapsed with it.
     const foldoutStyleOverrides: React.CSSProperties = {
-      width: this.props.branchDropdownWidth.value,
-      maxWidth: this.props.branchDropdownWidth.max,
-      minWidth: this.props.foldoutMinWidth,
+      width: this.props.foldoutWidth,
+      minWidth: 0,
     }
 
     return (
@@ -250,6 +261,7 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
             title={title}
             description={description}
             foldoutStyleOverrides={foldoutStyleOverrides}
+            keepFoldoutInWindow={true}
             onContextMenu={this.onBranchToolbarButtonContextMenu}
             tooltip={isOpen ? undefined : tooltip}
             onDropdownStateChanged={this.onDropDownStateChanged}
