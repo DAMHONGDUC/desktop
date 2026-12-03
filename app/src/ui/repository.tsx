@@ -25,6 +25,7 @@ import { FocusContainer } from './lib/focus-container'
 import { ImageDiffType } from '../models/diff'
 import { IMenu } from '../models/app-menu'
 import { StashDiffViewer } from './stashing'
+import { StashesSidebar } from './stashing/stashes-sidebar'
 import { StashedChangesLoadStates } from '../models/stash-entry'
 import { TutorialPanel, TutorialWelcome, TutorialDone } from './tutorial'
 import { TutorialStep, isValidTutorialStep } from '../models/tutorial-step'
@@ -159,7 +160,15 @@ interface IRepositoryViewState {
 const enum Tab {
   Changes = 0,
   History = 1,
+  Stashes = 2,
 }
+
+/** The sidebar's tabs, in the order they're shown and Ctrl+Tab cycles. */
+const sectionsByTab: ReadonlyArray<RepositorySectionTab> = [
+  RepositorySectionTab.Changes,
+  RepositorySectionTab.History,
+  RepositorySectionTab.Stashes,
+]
 
 export class RepositoryView extends React.Component<
   IRepositoryViewProps,
@@ -223,10 +232,8 @@ export class RepositoryView extends React.Component<
   }
 
   private renderTabs(): JSX.Element {
-    const selectedTab =
-      this.props.state.selectedSection === RepositorySectionTab.Changes
-        ? Tab.Changes
-        : Tab.History
+    const selectedTab = sectionsByTab.indexOf(this.props.state.selectedSection)
+    const stashCount = this.props.state.changesState.allStashEntries.length
 
     return (
       <TabBar selectedIndex={selectedTab} onTabClicked={this.onTabClicked}>
@@ -238,6 +245,11 @@ export class RepositoryView extends React.Component<
         <div className="with-indicator" id="history-tab">
           <span>History</span>
         </div>
+
+        <span className="with-indicator" id="stashes-tab">
+          <span>Stashes</span>
+          {stashCount > 0 && <span className="counter">{stashCount}</span>}
+        </span>
       </TabBar>
     )
   }
@@ -412,9 +424,30 @@ export class RepositoryView extends React.Component<
       return this.renderChangesSidebar()
     } else if (selectedSection === RepositorySectionTab.History) {
       return this.renderCompareSidebar()
+    } else if (selectedSection === RepositorySectionTab.Stashes) {
+      return this.renderStashesSidebar()
     } else {
       return assertNever(selectedSection, 'Unknown repository section')
     }
+  }
+
+  private renderStashesSidebar(): JSX.Element {
+    const { changesState } = this.props.state
+    const { selection, viewedStash } = changesState
+    const selectedStashSha =
+      selection.kind === ChangesSelectionKind.Stash && viewedStash !== null
+        ? viewedStash.stashSha
+        : null
+
+    return (
+      <StashesSidebar
+        dispatcher={this.props.dispatcher}
+        repository={this.props.repository}
+        stashes={changesState.allStashEntries}
+        selectedStashSha={selectedStashSha}
+        hasChanges={changesState.workingDirectory.files.length > 0}
+      />
+    )
   }
 
   private handleSidebarWidthReset = () => {
@@ -640,6 +673,22 @@ export class RepositoryView extends React.Component<
     }
   }
 
+  private renderContentForStashes(): JSX.Element {
+    const { selection, viewedStash } = this.props.state.changesState
+    const content =
+      selection.kind === ChangesSelectionKind.Stash && viewedStash !== null
+        ? this.renderStashedChangesContent()
+        : null
+
+    return (
+      content ?? (
+        <div className="stashes-placeholder">
+          Select a stash to see its changes.
+        </div>
+      )
+    )
+  }
+
   private onOpenBinaryFile = (fullPath: string) => {
     openFile(fullPath, this.props.dispatcher)
   }
@@ -660,6 +709,8 @@ export class RepositoryView extends React.Component<
       return this.renderContentForChanges()
     } else if (selectedSection === RepositorySectionTab.History) {
       return this.renderContentForHistory()
+    } else if (selectedSection === RepositorySectionTab.Stashes) {
+      return this.renderContentForStashes()
     } else {
       return assertNever(selectedSection, 'Unknown repository section')
     }
@@ -716,20 +767,17 @@ export class RepositoryView extends React.Component<
       return
     }
 
-    // Toggle tab selection on Ctrl+Tab. Note that we don't care
-    // about the shift key here, we can get away with that as long
-    // as there's only two tabs.
+    // Cycle through the tabs on Ctrl+Tab, backwards with Shift.
     if (event.ctrlKey && event.key === 'Tab') {
-      this.changeTab()
+      this.changeTab(event.shiftKey ? -1 : 1)
       event.preventDefault()
     }
   }
 
-  private changeTab() {
-    const section =
-      this.props.state.selectedSection === RepositorySectionTab.History
-        ? RepositorySectionTab.Changes
-        : RepositorySectionTab.History
+  private changeTab(step: number) {
+    const count = sectionsByTab.length
+    const current = sectionsByTab.indexOf(this.props.state.selectedSection)
+    const section = sectionsByTab[(current + step + count) % count]
 
     this.props.dispatcher.changeRepositorySection(
       this.props.repository,
@@ -738,16 +786,13 @@ export class RepositoryView extends React.Component<
   }
 
   private onTabClicked = (tab: Tab) => {
-    const section =
-      tab === Tab.History
-        ? RepositorySectionTab.History
-        : RepositorySectionTab.Changes
+    const section = sectionsByTab[tab] ?? RepositorySectionTab.Changes
 
     this.props.dispatcher.changeRepositorySection(
       this.props.repository,
       section
     )
-    if (!!section) {
+    if (section === RepositorySectionTab.History) {
       this.props.dispatcher.updateCompareForm(this.props.repository, {
         showBranchList: false,
       })

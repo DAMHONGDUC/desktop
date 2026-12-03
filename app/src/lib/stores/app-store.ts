@@ -3694,17 +3694,31 @@ export class AppStore extends TypedBaseStore<IAppState> {
     selectedSection: RepositorySectionTab,
     forceButtonFocus: boolean = false
   ): Promise<void> {
+    const previous = this.repositoryStateCache.get(repository)
     this.repositoryStateCache.update(repository, state => {
       if (state.selectedSection !== selectedSection) {
         this.statsStore.increment('repositoryViewChangeCount')
       }
       return { selectedSection }
     })
+
+    // A stash picked in the Stashes tab stays there: Changes goes back to
+    // the working directory.
+    if (
+      previous.selectedSection === RepositorySectionTab.Stashes &&
+      selectedSection === RepositorySectionTab.Changes &&
+      previous.changesState.viewedStash !== null
+    ) {
+      this._hideStashedChanges(repository)
+    }
     this.emitUpdate()
 
     if (selectedSection === RepositorySectionTab.History) {
       await this.refreshHistorySection(repository)
-    } else if (selectedSection === RepositorySectionTab.Changes) {
+    } else if (
+      selectedSection === RepositorySectionTab.Changes ||
+      selectedSection === RepositorySectionTab.Stashes
+    ) {
       await this.refreshChangesSection(repository, {
         includingStatus: true,
         clearPartialState: false,
@@ -3797,8 +3811,12 @@ export class AppStore extends TypedBaseStore<IAppState> {
     repository: Repository,
     file?: CommittedFileChange | null
   ): Promise<void> {
-    this.repositoryStateCache.update(repository, () => ({
-      selectedSection: RepositorySectionTab.Changes,
+    // A stash opened from the Stashes tab is shown there; otherwise in Changes.
+    this.repositoryStateCache.update(repository, state => ({
+      selectedSection:
+        state.selectedSection === RepositorySectionTab.Stashes
+          ? RepositorySectionTab.Stashes
+          : RepositorySectionTab.Changes,
     }))
     this.repositoryStateCache.updateChangesState(repository, state => {
       let selectedStashedFile: CommittedFileChange | null = null
@@ -4576,7 +4594,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     if (section === RepositorySectionTab.History) {
       refreshSectionPromise = this.refreshHistorySection(repository)
-    } else if (section === RepositorySectionTab.Changes) {
+    } else if (
+      section === RepositorySectionTab.Changes ||
+      section === RepositorySectionTab.Stashes
+    ) {
       refreshSectionPromise = this.refreshChangesSection(repository, {
         includingStatus: false,
         clearPartialState: false,

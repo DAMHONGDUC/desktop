@@ -491,6 +491,7 @@ export type Foldout =
 export enum RepositorySectionTab {
   Changes,
   History,
+  Stashes,
 }
 
 /**
