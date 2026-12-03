@@ -563,8 +563,11 @@ const worktreeDropdownWidthConfigKey: string = 'worktree-dropdown-width'
 const defaultPushPullButtonWidth: number = 320
 const pushPullButtonWidthConfigKey: string = 'push-pull-button-width'
 
-/** The least room the Submodules button keeps; it fills what's left. */
-const minimumSubmodulesButtonWidth: number = 230
+/**
+ * The room kept for the Submodules button, which is only as wide as its
+ * text (see _submodules-dropdown.scss).
+ */
+const minimumSubmodulesButtonWidth: number = 180
 /** The icon-only Reset Layout button at the toolbar's end. */
 /** How long toolbar widths take to glide to a reset layout's values. */
 const layoutAnimationMs = 320
@@ -3051,7 +3054,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // The combined width of the toolbar buttons (worktree, branch, push/pull).
     // Since the repository list toolbar button width is tied to the width of
     // the sidebar we can't let it push these buttons off screen.
-    // The Submodules button, when shown, comes last and fills what's left.
+    // The Submodules button, when shown, comes last, as wide as its text.
     const submodulesReserve = this.showSubmodulesButton
       ? minimumSubmodulesButtonWidth
       : 0
@@ -7757,13 +7760,14 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const showWorktree = this.isWorktreeDropdownVisible()
 
     const sidebar = this.getDefaultSidebarWidth(total)
-    // Push/pull and Submodules share their room equally; Submodules fills
-    // what's left, so it ends up the same width.
-    const sharing = this.showSubmodulesButton ? 2 : 1
+    // Submodules keeps only the room its text needs; push/pull takes the
+    // rest after the branch.
+    const sharing = 1
     const room =
       total -
       sidebar -
       (showWorktree ? defaultWorktreeDropdownWidth : 0) -
+      (this.showSubmodulesButton ? minimumSubmodulesButtonWidth : 0) -
       resetToolbarLayoutButtonWidth
     const branch = Math.round(
       Math.min(
