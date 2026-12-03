@@ -4072,6 +4072,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         dispatcher={this.props.dispatcher}
         isOpen={isOpen}
         branchDropdownWidth={this.state.branchDropdownWidth}
+        foldoutMinWidth={this.state.branchFoldoutMinWidth}
         onDropDownStateChanged={this.onBranchDropdownStateChanged}
         repository={repository}
         repositoryState={selection.state}
@@ -4227,6 +4228,7 @@ export class App extends React.Component<IAppProps, IAppState> {
           onCommitOptionsChanged={this.onToolbarCommitOptionsChanged}
           blockAICoAuthorCommits={this.state.blockAICoAuthorCommits}
           autoFitWindowToScreen={this.state.autoFitWindowToScreen}
+          layoutSizes={this.state.layoutSizes}
           enableFocusTrap={this.state.currentPopup === null}
         />
       </Toolbar>

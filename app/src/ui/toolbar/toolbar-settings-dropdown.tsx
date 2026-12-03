@@ -4,6 +4,12 @@ import * as octicons from '../octicons/octicons.generated'
 import { ToolbarDropdown, DropdownState } from './dropdown'
 import { Octicon } from '../octicons'
 import { CommitOptions } from '../../lib/app-state'
+import {
+  DefaultLayoutSizes,
+  ILayoutSizes,
+  ILayoutSizeSpec,
+  LayoutSizeSpecs,
+} from '../../models/layout-sizes'
 
 /** The open repository's commit options, as the commit area had them. */
 export interface IToolbarCommitOptions extends CommitOptions {
@@ -30,6 +36,8 @@ interface IToolbarSettingsDropdownProps {
   readonly blockAICoAuthorCommits: boolean
   /** Whether the window fits itself to a screen it's moved to. */
   readonly autoFitWindowToScreen: boolean
+  /** The sizes set in the Sizes group, as percentages. */
+  readonly layoutSizes: ILayoutSizes
   readonly enableFocusTrap: boolean
 }
 
@@ -41,7 +49,7 @@ interface IToolbarSettingsDropdownState {
 const foldoutStyleOverrides: React.CSSProperties = {
   marginLeft: 0,
   right: 0,
-  width: 240,
+  width: 260,
 }
 
 interface ISettingSwitchProps {
@@ -70,6 +78,80 @@ class SettingSwitch extends React.Component<ISettingSwitchProps> {
           onChange={this.onChange}
         />
       </label>
+    )
+  }
+}
+
+interface ISettingPercentProps {
+  readonly spec: ILayoutSizeSpec
+  readonly value: number
+  readonly onChange: (key: keyof ILayoutSizes, value: number) => void
+}
+
+interface ISettingPercentState {
+  /** What's typed, kept until Enter or leaving the field. */
+  readonly draft: string | null
+}
+
+/**
+ * A one-line size: its label, with a percentage field on the right. What's
+ * typed is applied on Enter or on leaving the field, so a value isn't
+ * clamped halfway through being typed.
+ */
+class SettingPercent extends React.Component<
+  ISettingPercentProps,
+  ISettingPercentState
+> {
+  public constructor(props: ISettingPercentProps) {
+    super(props)
+    this.state = { draft: null }
+  }
+
+  private onChange = (event: React.ChangeEvent<HTMLInputElement>) =>
+    this.setState({ draft: event.currentTarget.value })
+
+  private commit = () => {
+    const { draft } = this.state
+    this.setState({ draft: null })
+    const value = draft === null ? NaN : parseFloat(draft)
+    if (Number.isFinite(value)) {
+      this.props.onChange(this.props.spec.key, value)
+    }
+  }
+
+  private onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      this.commit()
+    } else if (event.key === 'Escape' && this.state.draft !== null) {
+      event.stopPropagation()
+      this.setState({ draft: null })
+    }
+  }
+
+  public render() {
+    const { spec, value } = this.props
+    const id = `layout-size-${spec.key}`
+    return (
+      <div className="toolbar-settings-row">
+        <label className="toolbar-settings-label" htmlFor={id}>
+          {spec.label}
+        </label>
+        <span className="toolbar-settings-percent">
+          <input
+            id={id}
+            type="number"
+            min={spec.min}
+            max={spec.max}
+            step={1}
+            value={this.state.draft ?? String(value)}
+            onChange={this.onChange}
+            onBlur={this.commit}
+            onKeyDown={this.onKeyDown}
+          />
+          %
+        </span>
+      </div>
     )
   }
 }
@@ -108,6 +190,21 @@ export class ToolbarSettingsDropdown extends React.Component<
 
   private onAutoFitChanged = (enabled: boolean) =>
     this.props.dispatcher.setAutoFitWindowToScreen(enabled)
+
+  private onLayoutSizeChanged = (key: keyof ILayoutSizes, value: number) =>
+    this.props.dispatcher.setLayoutSizes({ [key]: value })
+
+  private onResetSizes = () =>
+    this.props.dispatcher.setLayoutSizes(DefaultLayoutSizes)
+
+  private renderSize = (spec: ILayoutSizeSpec) => (
+    <SettingPercent
+      key={spec.key}
+      spec={spec}
+      value={this.props.layoutSizes[spec.key]}
+      onChange={this.onLayoutSizeChanged}
+    />
+  )
 
   private onResetLayout = () => {
     this.setState({ dropdownState: 'closed' })
@@ -168,6 +265,19 @@ export class ToolbarSettingsDropdown extends React.Component<
           checked={this.props.autoFitWindowToScreen}
           onChange={this.onAutoFitChanged}
         />
+        <div className="toolbar-settings-separator" />
+        <div className="toolbar-settings-title">Sizes</div>
+        {LayoutSizeSpecs.map(this.renderSize)}
+        <button className="toolbar-settings-row" onClick={this.onResetSizes}>
+          <span className="toolbar-settings-label">
+            {__DARWIN__ ? 'Default Sizes' : 'Default sizes'}
+          </span>
+          <Octicon className="toolbar-settings-icon" symbol={octicons.undo} />
+        </button>
+        <div className="toolbar-settings-hint">
+          Window: % of the screen. The rest: % of the window. Applied by Reset
+          Toolbar Layout.
+        </div>
         <div className="toolbar-settings-separator" />
         <div className="toolbar-settings-title">Layout</div>
         <button className="toolbar-settings-row" onClick={this.onResetLayout}>

@@ -44,6 +44,9 @@ interface IBranchDropdownProps {
   /** The width of the resizable branch dropdown button, as derived from AppState. */
   readonly branchDropdownWidth: IConstrainedValue
 
+  /** How narrow the open foldout gets, in pixels. */
+  readonly foldoutMinWidth: number
+
   /** Whether or not the branch dropdown is currently open */
   readonly isOpen: boolean
 
@@ -222,12 +225,12 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     })
 
     // Properties to override the default foldout style for the branch dropdown.
-    // The min width of the foldout is different from `branchDropdownWidth.min`
-    // because the branches list foldout min width we want set to 420px instead.
+    // The foldout is never narrower than the share of the window set in the
+    // toolbar gear, however narrow the button.
     const foldoutStyleOverrides: React.CSSProperties = {
       width: this.props.branchDropdownWidth.value,
       maxWidth: this.props.branchDropdownWidth.max,
-      minWidth: 420,
+      minWidth: this.props.foldoutMinWidth,
     }
 
     return (
