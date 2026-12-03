@@ -147,6 +147,12 @@ export interface IToolbarDropdownProps {
   readonly foldoutStyleOverrides?: React.CSSProperties
 
   /**
+   * Whether a foldout starting at the button is kept from running past the
+   * window's right edge, however wide `foldoutStyleOverrides` makes it.
+   */
+  readonly keepFoldoutInWindow?: boolean
+
+  /**
    * Whether the button should displays its disclosure arrow. Defaults to true.
    */
   readonly showDisclosureArrow?: boolean
@@ -435,12 +441,17 @@ export class ToolbarDropdown extends React.Component<
     const overrides: React.CSSProperties =
       this.props.foldoutStyleOverrides ?? {}
 
+    const inWindow: React.CSSProperties = this.props.keepFoldoutInWindow
+      ? { maxWidth: `calc(100% - ${rect.left}px)` }
+      : {}
+
     return {
       position: 'absolute',
       marginLeft: rect.left,
       top: 0,
       ...heightStyle,
       ...overrides,
+      ...inWindow,
     }
   }
 
