@@ -23,6 +23,12 @@
     padding-bottom: var(--spacing-double);
   }
 
+  // Scrolled, rows fade out under the filter row's divider rather than
+  // being cut off mid-text.
+  &.scrolled .list-focus-container > .ReactVirtualized__Grid {
+    mask-image: linear-gradient(to bottom, transparent, black 16px);
+  }
+
   /**
    * Container for repository list items in the sidebar
    *

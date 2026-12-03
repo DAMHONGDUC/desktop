@@ -296,6 +296,9 @@ export class RepositoriesList extends React.Component<
       ? getNumber(ScrollTopStorageKey)
       : undefined
 
+  /** The list's root, marked `scrolled` once its rows have moved up. */
+  private readonly listRef = React.createRef<HTMLDivElement>()
+
   private unsubscribeCustomGroups: (() => void) | null = null
   private unsubscribeSubmoduleParents: (() => void) | null = null
 
@@ -810,7 +813,7 @@ export class RepositoriesList extends React.Component<
       this.getSelectedListItem(groups, this.getListedSelection())
 
     return (
-      <div className="repository-list">
+      <div className="repository-list" ref={this.listRef}>
         <SectionFilterList<IRepositoryListItem, RepositoryListGroup>
           rowHeight={
             this.props.filterText.length === 0
@@ -848,6 +851,9 @@ export class RepositoriesList extends React.Component<
   }
 
   private onListScroll = (scrollTop: number) => {
+    // Set on the element, not in state: scrolling shouldn't re-render.
+    this.listRef.current?.classList.toggle('scrolled', scrollTop > 0)
+
     // A filtered list is a different list: its position isn't kept.
     if (this.props.filterText.length === 0) {
       setNumber(ScrollTopStorageKey, Math.round(scrollTop))
