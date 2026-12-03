@@ -152,12 +152,11 @@
       align-self: stretch;
     }
 
-    // Repository rows' hover and selection are rounded pills inset from the
-    // list's edges, both the same size.
+    // Repository rows' hover and selection are square-cornered bands inset
+    // from the list's edges, both the same size.
     &:not(.not-selectable) > .list-item-content-wrapper {
       margin-left: var(--spacing-half);
       margin-right: var(--spacing-half);
-      border-radius: var(--border-radius);
     }
 
     &:not(.not-selectable):hover {
