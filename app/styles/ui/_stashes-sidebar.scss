@@ -86,6 +86,7 @@
     .stash-actions {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: var(--spacing-half);
       padding: 0 var(--spacing-half);
 
@@ -94,7 +95,28 @@
       }
     }
 
-    .stash-action-danger,
+    // Rename and Drop: bare icons, as before.
+    .stash-icon-action {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: none;
+      background: none;
+      color: var(--text-secondary-color);
+
+      &:hover:not(:disabled) {
+        color: var(--text-color);
+        background-color: var(--box-alt-background-color);
+      }
+
+      &.danger:hover:not(:disabled) {
+        color: var(--status-error-color);
+      }
+    }
+
     .stash-drop-confirm {
       color: var(--status-error-color);
     }

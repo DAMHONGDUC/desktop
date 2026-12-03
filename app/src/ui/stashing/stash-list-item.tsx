@@ -2,6 +2,8 @@ import * as React from 'react'
 import classNames from 'classnames'
 import { IStashListEntry } from '../../models/stash-entry'
 import { Button } from '../lib/button'
+import { Octicon } from '../octicons'
+import * as octicons from '../octicons/octicons.generated'
 import { RelativeTime } from '../relative-time'
 import { IMenuItem, showContextualMenu } from '../../lib/menu-item'
 
@@ -158,16 +160,23 @@ export class StashListItem extends React.Component<
         <Button size="small" onClick={this.onPop} disabled={disabled}>
           Apply and drop
         </Button>
-        <Button size="small" onClick={this.onStartRename} disabled={disabled}>
-          Rename
+        <Button
+          className="stash-icon-action"
+          onClick={this.onStartRename}
+          disabled={disabled}
+          tooltip="Rename"
+          ariaLabel="Rename"
+        >
+          <Octicon symbol={octicons.pencil} />
         </Button>
         <Button
-          className="stash-action-danger"
-          size="small"
+          className="stash-icon-action danger"
           onClick={this.onAskDrop}
           disabled={disabled}
+          tooltip="Drop"
+          ariaLabel="Drop"
         >
-          Drop
+          <Octicon symbol={octicons.trash} />
         </Button>
       </span>
     )
