@@ -26,7 +26,7 @@
   }
 
   // Branch rows highlight like the repository list's (_repository-list.scss):
-  // a square-cornered band inset from the list's edges, a soft wash of the
+  // a rounded pill inset from the list's edges, a soft wash of the
   // selection color for the selected branch, with a bold name and an icon in
   // that color.
   .branches-list .list-item {
@@ -39,6 +39,7 @@
     &:not(.not-selectable) > .list-item-content-wrapper {
       margin-left: var(--spacing-half);
       margin-right: var(--spacing-half);
+      border-radius: var(--border-radius);
     }
 
     &:not(.not-selectable):hover {
