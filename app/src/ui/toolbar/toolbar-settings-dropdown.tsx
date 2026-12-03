@@ -266,6 +266,14 @@ export class ToolbarSettingsDropdown extends React.Component<
           onChange={this.onAutoFitChanged}
         />
         <div className="toolbar-settings-separator" />
+        <div className="toolbar-settings-title">Layout</div>
+        <button className="toolbar-settings-row" onClick={this.onResetLayout}>
+          <span className="toolbar-settings-label">
+            {__DARWIN__ ? 'Reset Toolbar Layout' : 'Reset toolbar layout'}
+          </span>
+          <Octicon className="toolbar-settings-icon" symbol={octicons.sync} />
+        </button>
+        <div className="toolbar-settings-separator" />
         <div className="toolbar-settings-title">Sizes</div>
         {LayoutSizeSpecs.map(this.renderSize)}
         <button className="toolbar-settings-row" onClick={this.onResetSizes}>
@@ -278,14 +286,6 @@ export class ToolbarSettingsDropdown extends React.Component<
           Window: % of the screen. The rest: % of the window. Applied by Reset
           Toolbar Layout.
         </div>
-        <div className="toolbar-settings-separator" />
-        <div className="toolbar-settings-title">Layout</div>
-        <button className="toolbar-settings-row" onClick={this.onResetLayout}>
-          <span className="toolbar-settings-label">
-            {__DARWIN__ ? 'Reset Toolbar Layout' : 'Reset toolbar layout'}
-          </span>
-          <Octicon className="toolbar-settings-icon" symbol={octicons.sync} />
-        </button>
       </div>
     )
   }
