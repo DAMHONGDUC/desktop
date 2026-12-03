@@ -58,6 +58,12 @@ import {
   isDotComAccount,
   isSameAccount,
 } from '../../models/account'
+import {
+  DefaultLayoutSizes,
+  ILayoutSizes,
+  normalizeLayoutSizes,
+  percentOf,
+} from '../../models/layout-sizes'
 import { AppMenu, IMenu } from '../../models/app-menu'
 import { Author } from '../../models/author'
 import { Branch, BranchType, IAheadBehind } from '../../models/branch'
@@ -168,6 +174,7 @@ import {
   sendCancelQuittingSync,
   showOpenDialog,
   setAutoFitWindowToScreen,
+  setWindowFitSize,
 } from '../../ui/main-process-proxy'
 import {
   API,
@@ -520,6 +527,8 @@ const RecentRepositoriesKey = 'recently-selected-repositories'
  */
 const RecentRepositoriesLength = 3
 
+// Placeholders until the sizes set in the toolbar gear load (see
+// getDefaultSidebarWidth and getDefaultFileListWidth).
 const defaultSidebarWidth: number = 350
 const sidebarWidthConfigKey: string = 'sidebar-width'
 
@@ -548,8 +557,6 @@ const minimumSubmodulesButtonWidth: number = 230
 const layoutAnimationMs = 320
 
 const resetToolbarLayoutButtonWidth: number = 40
-/** How wide the sidebar goes, however wide the window. */
-const maximumSidebarWidth: number = 440
 /** How narrow a toolbar button gets as the sidebar widens beside it. */
 const minimumSqueezedToolbarButtonWidth: number = 56
 /** How wide a reset makes the branch button at most; the rest goes last. */
@@ -639,6 +646,7 @@ export const showDiffCheckMarksKey = 'diff-check-marks-visible'
 const alwaysShowWorktreeListKey = 'always-show-worktree-list'
 const blockAICoAuthorCommitsKey = 'block-ai-co-author-commits'
 const autoFitWindowToScreenKey = 'auto-fit-window-to-screen'
+const layoutSizesKey = 'layout-sizes'
 
 const commitMessageGenerationDisclaimerLastSeenKey =
   'commit-message-generation-disclaimer-last-seen'
@@ -820,6 +828,12 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private alwaysShowWorktreeList: boolean = false
   private blockAICoAuthorCommits: boolean = true
   private autoFitWindowToScreen: boolean = true
+  private layoutSizes: ILayoutSizes = DefaultLayoutSizes
+  /** How narrow the Branches popup gets: a share of the window. */
+  private branchFoldoutMinWidth = percentOf(
+    DefaultLayoutSizes.branchFoldout,
+    window.innerWidth
+  )
 
   private preferAbsoluteDates: boolean = false
 
@@ -1520,6 +1534,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
       alwaysShowWorktreeList: this.alwaysShowWorktreeList,
       blockAICoAuthorCommits: this.blockAICoAuthorCommits,
       autoFitWindowToScreen: this.autoFitWindowToScreen,
+      layoutSizes: this.layoutSizes,
+      branchFoldoutMinWidth: this.branchFoldoutMinWidth,
       preferAbsoluteDates: this.preferAbsoluteDates,
       updateState: updateStore.state,
       commitMessageGenerationDisclaimerLastSeen:
@@ -2750,17 +2766,24 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.blockAICoAuthorCommits = getBoolean(blockAICoAuthorCommitsKey, true)
     this.autoFitWindowToScreen = getBoolean(autoFitWindowToScreenKey, true)
     setAutoFitWindowToScreen(this.autoFitWindowToScreen)
+    this.layoutSizes = normalizeLayoutSizes(
+      getObject<Partial<ILayoutSizes>>(layoutSizesKey) ?? {}
+    )
+    setWindowFitSize(
+      this.layoutSizes.windowWidth,
+      this.layoutSizes.windowHeight
+    )
 
     this.updateRepositorySelectionAfterRepositoriesChanged()
 
     this.sidebarWidth = constrain(
-      getNumber(sidebarWidthConfigKey, defaultSidebarWidth)
+      getNumber(sidebarWidthConfigKey, this.getDefaultSidebarWidth())
     )
     this.commitSummaryWidth = constrain(
-      getNumber(commitSummaryWidthConfigKey, defaultCommitSummaryWidth)
+      getNumber(commitSummaryWidthConfigKey, this.getDefaultFileListWidth())
     )
     this.stashedFilesWidth = constrain(
-      getNumber(stashedFilesWidthConfigKey, defaultStashedFilesWidth)
+      getNumber(stashedFilesWidthConfigKey, this.getDefaultFileListWidth())
     )
     this.pullRequestFileListWidth = constrain(
       getNumber(pullRequestFileListConfigKey, defaultPullRequestFileListWidth)
@@ -3040,8 +3063,12 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // 220 was determined as the minimum value since it is the smallest width
     // that will still fit the placeholder text in the branch selector textbox
     // of the history tab
+    this.branchFoldoutMinWidth = percentOf(
+      this.layoutSizes.branchFoldout,
+      available
+    )
     const maxSidebarWidth = Math.min(
-      maximumSidebarWidth,
+      percentOf(this.layoutSizes.sidebarMax, available),
       available - Math.max(toolbarButtonsMinWidth, tutorialMinWidth)
     )
     this.sidebarWidth = constrain(this.sidebarWidth, 220, maxSidebarWidth)
@@ -7316,7 +7343,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   public _resetSidebarWidth(): Promise<void> {
-    this.sidebarWidth = { ...this.sidebarWidth, value: defaultSidebarWidth }
+    this.sidebarWidth = {
+      ...this.sidebarWidth,
+      value: this.getDefaultSidebarWidth(),
+    }
     localStorage.removeItem(sidebarWidthConfigKey)
     this.updateResizableConstraints()
     this.emitUpdate()
@@ -7713,7 +7743,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   public _resetToolbarLayout(total = window.innerWidth): Promise<void> {
     const showWorktree = this.isWorktreeDropdownVisible()
 
-    const sidebar = defaultSidebarWidth
+    const sidebar = percentOf(this.layoutSizes.sidebar, total)
     // Push/pull and Submodules share their room equally; Submodules fills
     // what's left, so it ends up the same width.
     const sharing = this.showSubmodulesButton ? 2 : 1
@@ -7821,7 +7851,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   public _resetCommitSummaryWidth(): Promise<void> {
     this.commitSummaryWidth = {
       ...this.commitSummaryWidth,
-      value: defaultCommitSummaryWidth,
+      value: this.getDefaultFileListWidth(),
     }
     localStorage.removeItem(commitSummaryWidthConfigKey)
     this.updateResizableConstraints()
@@ -11357,7 +11387,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   public _resetStashedFilesWidth(): Promise<void> {
     this.stashedFilesWidth = {
       ...this.stashedFilesWidth,
-      value: defaultStashedFilesWidth,
+      value: this.getDefaultFileListWidth(),
     }
     localStorage.removeItem(stashedFilesWidthConfigKey)
     this.updateResizableConstraints()
@@ -12820,6 +12850,34 @@ export class AppStore extends TypedBaseStore<IAppState> {
       setBoolean(showDiffCheckMarksKey, showDiffCheckMarks)
       this.emitUpdate()
     }
+  }
+
+  /** The sidebar's default width, a share of the window. */
+  private getDefaultSidebarWidth(total = window.innerWidth) {
+    return percentOf(this.layoutSizes.sidebar, total)
+  }
+
+  /** The file lists' default width, a share of the window. */
+  private getDefaultFileListWidth() {
+    return percentOf(this.layoutSizes.fileList, window.innerWidth)
+  }
+
+  /**
+   * Change some of the sizes set in the toolbar gear. They're kept, and the
+   * window's own is sent to the main process for its next fit; the panes
+   * take theirs the next time they're laid out afresh.
+   *
+   * This shouldn't be called directly. See 'Dispatcher'.
+   */
+  public _setLayoutSizes(sizes: Partial<ILayoutSizes>) {
+    this.layoutSizes = normalizeLayoutSizes({ ...this.layoutSizes, ...sizes })
+    setObject(layoutSizesKey, this.layoutSizes)
+    setWindowFitSize(
+      this.layoutSizes.windowWidth,
+      this.layoutSizes.windowHeight
+    )
+    this.updateResizableConstraints()
+    this.emitUpdate()
   }
 
   /** This shouldn't be called directly. See 'Dispatcher'. */

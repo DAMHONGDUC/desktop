@@ -72,6 +72,7 @@ import { IAPIRepoRuleset } from './api'
 import { ICustomIntegration } from './custom-integration'
 import { Emoji } from './emoji'
 import { IUpdateState } from '../ui/lib/update-store'
+import { ILayoutSizes } from '../models/layout-sizes'
 
 export enum SelectionType {
   Repository,
@@ -341,6 +342,12 @@ export interface IAppState {
 
   /** Whether the window fits itself to a screen it's moved to. */
   readonly autoFitWindowToScreen: boolean
+
+  /** The sizes set in the toolbar gear, as percentages. */
+  readonly layoutSizes: ILayoutSizes
+
+  /** How narrow the Branches popup gets, in pixels. */
+  readonly branchFoldoutMinWidth: number
 
   /**
    * A map keyed on a user account (GitHub.com or GitHub Enterprise)

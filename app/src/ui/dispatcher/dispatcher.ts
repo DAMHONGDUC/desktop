@@ -1,5 +1,6 @@
 import { Disposable } from 'event-kit'
 
+import { ILayoutSizes } from '../../models/layout-sizes'
 import {
   IAPIOrganization,
   IAPIPullRequest,
@@ -4473,6 +4474,11 @@ export class Dispatcher {
   /** Fit the window to its screen whenever it moves to another one. */
   public setAutoFitWindowToScreen(enabled: boolean) {
     return this.appStore._setAutoFitWindowToScreen(enabled)
+  }
+
+  /** Change some of the sizes set in the toolbar gear (percentages). */
+  public setLayoutSizes(sizes: Partial<ILayoutSizes>) {
+    return this.appStore._setLayoutSizes(sizes)
   }
 
   /** Refuse, or allow, commits naming an AI tool as co-author. */
