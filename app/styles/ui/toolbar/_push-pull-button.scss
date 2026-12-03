@@ -1,74 +1,75 @@
-.push-pull-dropdown {
+// The push/pull cell (push-pull-button.tsx): Fetch, with Pull and Push
+// beside it.
+#desktop-app-toolbar .push-pull-group {
   display: flex;
-  flex-direction: column;
-  margin-top: 1px;
-  z-index: 0;
-  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  container-type: inline-size;
 
-  .push-pull-dropdown-item {
-    display: flex;
-    flex-direction: row;
-    height: fit-content;
-    padding: 10px;
-    gap: 10px;
-    color: var(--text-color);
-    background-color: var(--box-background-color);
-    white-space: normal;
+  .toolbar-button.push-pull-fetch {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 
-    // Unset styles from Button component
-    text-align: unset;
-    border: unset;
-    border-radius: unset;
-    box-shadow: unset !important;
+  // Pull and Push: a fixed, narrow cell each, the arrow beside the count of
+  // commits waiting and the action's name under it.
+  .toolbar-button.push-pull-action {
+    flex: 0 0 64px;
+    width: 64px;
+    min-width: 0;
 
-    .octicon {
-      height: 16px;
-      width: 16px;
-    }
+    > button {
+      justify-content: center;
+      gap: 6px;
+      padding: 0 var(--spacing-half);
 
-    // Override background on focus to keep the default color
-    &:focus {
-      background-color: var(--box-background-color);
-    }
-
-    @media (forced-colors: active) {
-      &:focus-visible {
-        outline: 2px solid Highlight;
-        outline-offset: -2px;
+      > .icon {
+        margin: 0;
       }
     }
 
-    &:hover {
-      background-color: var(--box-hover-background-color) !important;
-      color: var(--toolbar-dropdown-text-hover-color) !important;
+    // Only as wide as the count, not stretched with a gap after it.
+    .text {
+      flex: none;
+      min-width: 0;
+      margin-right: 0;
     }
 
-    &:not(:last-child) {
-      // Enforce this bottom border style even in focused state
-      border-bottom: 1px solid var(--box-border-color) !important;
+    .title {
+      font-variant-numeric: tabular-nums;
     }
 
-    .text-container {
-      display: flex;
-      flex-direction: column;
-      row-gap: 3px;
+    // Nothing to pull or push: dimmed, still showing its 0.
+    &:has(> button:disabled) > button {
+      opacity: 0.4;
+    }
 
-      .title {
-        font-weight: 600;
-      }
-
-      .detail {
-        color: var(--text-secondary-color);
-
-        .warning {
-          color: var(--toolbar-dropdown-text-warning-color);
-          margin-top: var(--spacing);
-
-          .warning-title {
-            font-weight: 600;
-          }
-        }
+    // Push once the branch has diverged or been rebased: a force push.
+    &.force-push {
+      .title,
+      .description,
+      .icon {
+        color: var(--warning-badge-icon-color);
       }
     }
   }
+
+  // A narrow cell: Pull and Push keep their arrow and count, not their name.
+  @container (max-width: 260px) {
+    .toolbar-button.push-pull-action {
+      flex-basis: 48px;
+      width: 48px;
+
+      .description {
+        display: none;
+      }
+    }
+  }
+}
+
+// The cell takes up any room left before the toolbar's end (up to its
+// maximum), rather than leaving it empty beside the gear.
+#desktop-app-toolbar > .resizable-component:has(> .push-pull-group) {
+  flex-grow: 1;
 }
