@@ -94,8 +94,8 @@ export class StashListItem extends React.Component<
     const items: ReadonlyArray<IMenuItem> = [
       { label: 'Show Changes', action: this.onView },
       { type: 'separator' },
-      { label: 'Apply', action: this.onApply, enabled },
-      { label: 'Pop', action: this.onPop, enabled },
+      { label: 'Apply and keep', action: this.onApply, enabled },
+      { label: 'Apply and drop', action: this.onPop, enabled },
       { type: 'separator' },
       { label: 'Rename…', action: this.onStartRename, enabled },
       { label: 'Drop…', action: this.onAskDrop, enabled },
@@ -152,21 +152,11 @@ export class StashListItem extends React.Component<
 
     return (
       <span className="stash-actions">
-        <Button
-          size="small"
-          onClick={this.onApply}
-          disabled={disabled}
-          tooltip="Apply, keeping the stash"
-        >
-          Apply
+        <Button size="small" onClick={this.onApply} disabled={disabled}>
+          Apply and keep
         </Button>
-        <Button
-          size="small"
-          onClick={this.onPop}
-          disabled={disabled}
-          tooltip="Pop: apply, then drop the stash"
-        >
-          Pop
+        <Button size="small" onClick={this.onPop} disabled={disabled}>
+          Apply and drop
         </Button>
         <Button size="small" onClick={this.onStartRename} disabled={disabled}>
           Rename
