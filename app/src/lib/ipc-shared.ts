@@ -79,6 +79,7 @@ export type RequestChannels = {
   'maximize-window': () => void
   'unmaximize-window': () => void
   'set-auto-fit-window-to-screen': (enabled: boolean) => void
+  'set-window-fit-size': (widthPercent: number, heightPercent: number) => void
   'window-fitted-to-screen': (contentWidth: number) => void
   'close-window': () => void
   'auto-updater-error': (error: Error) => void

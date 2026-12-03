@@ -309,6 +309,9 @@ export const setAutoFitWindowToScreen = sendProxy(
   1
 )
 
+/** The window's size when fitted to a screen, as % of the screen. */
+export const setWindowFitSize = sendProxy('set-window-fit-size', 2)
+
 /** Tell the main process to close the window */
 export const closeWindow = sendProxy('close-window', 0)
 

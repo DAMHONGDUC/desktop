@@ -48,6 +48,7 @@ describe('IPC channel contract', () => {
     'certificate-error',
     'focus',
     'set-auto-fit-window-to-screen',
+    'set-window-fit-size',
     'window-fitted-to-screen',
     'blur',
     'update-accounts',

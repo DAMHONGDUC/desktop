@@ -48,6 +48,9 @@ export class AppWindow {
    * setting is; the renderer says so if it's turned off.
    */
   private autoFitToScreen = true
+  /** The window's share of its screen when fitted, set in the toolbar gear. */
+  private fitWidthRatio = 0.7
+  private fitHeightRatio = 0.8
   /** The screen the window was on, and that screen's work area, last seen. */
   private lastDisplay: { id: number; workArea: Electron.Rectangle } | null =
     null
@@ -501,6 +504,12 @@ export class AppWindow {
     this.window.unmaximize()
   }
 
+  /** The window's size when fitted to a screen, as % of the screen. */
+  public setFitSize(widthPercent: number, heightPercent: number) {
+    this.fitWidthRatio = Math.min(1, Math.max(0.4, widthPercent / 100))
+    this.fitHeightRatio = Math.min(1, Math.max(0.4, heightPercent / 100))
+  }
+
   /** Turn fitting the window to its screen, as screens change, on or off. */
   public setAutoFitToScreen(enabled: boolean) {
     this.autoFitToScreen = enabled
@@ -569,9 +578,9 @@ export class AppWindow {
   }
 
   /**
-   * Size the window to 70% of its screen's work area across and 80% down
-   * (a git client wants height for diffs and file lists), no smaller than
-   * its minimum, and center it there.
+   * Size the window to its share of its screen's work area (70% across and
+   * 80% down unless set otherwise in the toolbar gear), no smaller than its
+   * minimum, and center it there.
    */
   public fitWindowToScreen(): number {
     if (this.window.isFullScreen()) {
@@ -584,8 +593,14 @@ export class AppWindow {
     const bounds = this.window.getBounds()
     const frameWidth = bounds.width - this.window.getContentBounds().width
     const area = screen.getDisplayMatching(bounds).workArea
-    const width = Math.max(this.minWidth, Math.round(area.width * 0.7))
-    const height = Math.max(this.minHeight, Math.round(area.height * 0.8))
+    const width = Math.max(
+      this.minWidth,
+      Math.round(area.width * this.fitWidthRatio)
+    )
+    const height = Math.max(
+      this.minHeight,
+      Math.round(area.height * this.fitHeightRatio)
+    )
     // Animated (on macOS) so the window glides to its new size and place
     // rather than jumping.
     this.window.setBounds(
