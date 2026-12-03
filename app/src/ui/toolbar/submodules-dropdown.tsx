@@ -5,7 +5,7 @@ import { Dispatcher } from '../dispatcher'
 import * as octicons from '../octicons/octicons.generated'
 import { Repository } from '../../models/repository'
 import { ToolbarDropdown, DropdownState } from './dropdown'
-import { PopupSizeToggle } from './popup-size-toggle'
+import { PopupResizeHandle } from './popup-resize-handle'
 import {
   getSubmoduleStatuses,
   ISubmoduleStatus,
@@ -24,10 +24,8 @@ interface ISubmodulesDropdownProps {
    */
   readonly refreshKey: unknown
   readonly enableFocusTrap: boolean
-  /** The open foldout's width, shared with the Branches popup. */
+  /** The open foldout's width, dragged by its left edge. */
   readonly foldoutWidth: number
-  /** Whether the foldout is expanded (see PopupSizeToggle). */
-  readonly isFoldoutExpanded: boolean
 }
 
 interface ISubmodulesDropdownState {
@@ -144,18 +142,25 @@ export class SubmodulesDropdown extends React.Component<
     )
   }
 
-  private onToggleFoldoutSize = (expanded: boolean) =>
-    this.props.dispatcher.setToolbarPopupExpanded(expanded)
+  private onFoldoutResize = (width: number) =>
+    this.props.dispatcher.setToolbarPopupWidth('submodules', width)
 
+  private onFoldoutReset = () =>
+    this.props.dispatcher.setToolbarPopupWidth('submodules', null)
+
+  // The handle sits outside the scrolling list, on the foldout itself.
   private renderFoldout = () => (
-    <div className="submodules-foldout">
-      <div className="submodules-foldout-header">Submodules</div>
-      <PopupSizeToggle
-        expanded={this.props.isFoldoutExpanded}
-        onToggle={this.onToggleFoldoutSize}
+    <>
+      <PopupResizeHandle
+        edge="left"
+        minimumWidth={300}
+        onResize={this.onFoldoutResize}
+        onReset={this.onFoldoutReset}
       />
-      <ul>{this.state.submodules.map(this.renderSubmodule)}</ul>
-    </div>
+      <div className="submodules-foldout">
+        <ul>{this.state.submodules.map(this.renderSubmodule)}</ul>
+      </div>
+    </>
   )
 
   public render() {

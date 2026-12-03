@@ -10,7 +10,7 @@ import {
 } from '../../models/repository'
 import { Resizable } from '../resizable'
 import { TipState } from '../../models/tip'
-import { PopupSizeToggle } from './popup-size-toggle'
+import { PopupResizeHandle } from './popup-resize-handle'
 import { ToolbarDropdown, DropdownState } from './dropdown'
 import {
   FoldoutType,
@@ -45,11 +45,8 @@ interface IBranchDropdownProps {
   /** The width of the resizable branch dropdown button, as derived from AppState. */
   readonly branchDropdownWidth: IConstrainedValue
 
-  /** The open foldout's width, shared with the Submodules popup. */
+  /** The open foldout's width, dragged by its right edge. */
   readonly foldoutWidth: number
-
-  /** Whether the foldout is expanded (see PopupSizeToggle). */
-  readonly isFoldoutExpanded: boolean
 
   /** Whether or not the branch dropdown is currently open */
   readonly isOpen: boolean
@@ -116,9 +113,11 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     const currentBranch = tip.kind === TipState.Valid ? tip.branch : null
     return (
       <>
-        <PopupSizeToggle
-          expanded={this.props.isFoldoutExpanded}
-          onToggle={this.onToggleFoldoutSize}
+        <PopupResizeHandle
+          edge="right"
+          minimumWidth={300}
+          onResize={this.onFoldoutResize}
+          onReset={this.onFoldoutReset}
         />
         <BranchesContainer
           allBranches={branchesState.allBranches}
@@ -142,8 +141,11 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     )
   }
 
-  private onToggleFoldoutSize = (expanded: boolean) =>
-    this.props.dispatcher.setToolbarPopupExpanded(expanded)
+  private onFoldoutResize = (width: number) =>
+    this.props.dispatcher.setToolbarPopupWidth('branch', width)
+
+  private onFoldoutReset = () =>
+    this.props.dispatcher.setToolbarPopupWidth('branch', null)
 
   private onDropDownStateChanged = (state: DropdownState) => {
     // Don't allow opening the drop down when checkout is in progress
@@ -237,8 +239,8 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
       'nudge-arrow-up': this.props.shouldNudge,
     })
 
-    // The foldout is as wide as the Submodules popup, however wide the
-    // button, expanded or collapsed with it.
+    // The foldout keeps its own width, however wide the button: drag its
+    // right edge to change it.
     const foldoutStyleOverrides: React.CSSProperties = {
       width: this.props.foldoutWidth,
       minWidth: 0,
