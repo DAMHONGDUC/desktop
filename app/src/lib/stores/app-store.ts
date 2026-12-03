@@ -548,6 +548,8 @@ const minimumSubmodulesButtonWidth: number = 230
 const layoutAnimationMs = 320
 
 const resetToolbarLayoutButtonWidth: number = 40
+/** How wide the sidebar goes, however wide the window. */
+const maximumSidebarWidth: number = 440
 /** How narrow a toolbar button gets as the sidebar widens beside it. */
 const minimumSqueezedToolbarButtonWidth: number = 56
 /** How wide a reset makes the branch button at most; the rest goes last. */
@@ -3038,8 +3040,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // 220 was determined as the minimum value since it is the smallest width
     // that will still fit the placeholder text in the branch selector textbox
     // of the history tab
-    const maxSidebarWidth =
+    const maxSidebarWidth = Math.min(
+      maximumSidebarWidth,
       available - Math.max(toolbarButtonsMinWidth, tutorialMinWidth)
+    )
     this.sidebarWidth = constrain(this.sidebarWidth, 220, maxSidebarWidth)
 
     // Now calculate the width we have left to distribute for the other panes
