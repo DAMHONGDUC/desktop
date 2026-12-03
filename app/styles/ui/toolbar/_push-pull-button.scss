@@ -15,8 +15,8 @@
   // Pull and Push: a fixed, narrow cell each, the arrow beside the count of
   // commits waiting and the action's name under it.
   .toolbar-button.push-pull-action {
-    flex: 0 0 64px;
-    width: 64px;
+    flex: 0 0 80px;
+    width: 80px;
     min-width: 0;
 
     > button {
@@ -86,8 +86,8 @@
   // A narrow cell: Pull and Push keep their arrow and count, not their name.
   @container (max-width: 260px) {
     .toolbar-button.push-pull-action {
-      flex-basis: 48px;
-      width: 48px;
+      flex-basis: 60px;
+      width: 60px;
 
       .description {
         display: none;
