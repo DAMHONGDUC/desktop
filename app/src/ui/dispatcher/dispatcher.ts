@@ -4481,9 +4481,12 @@ export class Dispatcher {
     return this.appStore._setLayoutSizes(sizes)
   }
 
-  /** Expand or collapse the Branches and Submodules popups together. */
-  public setToolbarPopupExpanded(expanded: boolean) {
-    return this.appStore._setToolbarPopupExpanded(expanded)
+  /** Set the Branches or Submodules popup's width, or null for the default. */
+  public setToolbarPopupWidth(
+    popup: 'branch' | 'submodules',
+    width: number | null
+  ) {
+    return this.appStore._setToolbarPopupWidth(popup, width)
   }
 
   /** Refuse, or allow, commits naming an AI tool as co-author. */

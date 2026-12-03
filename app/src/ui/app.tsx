@@ -3813,8 +3813,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         repositories={this.state.repositories}
         refreshKey={selection.state.changesState.workingDirectory}
         enableFocusTrap={this.state.currentPopup === null}
-        foldoutWidth={this.state.toolbarPopupWidth}
-        isFoldoutExpanded={this.state.isToolbarPopupExpanded}
+        foldoutWidth={this.state.submodulesPopupWidth}
       />
     )
   }
@@ -4074,8 +4073,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         dispatcher={this.props.dispatcher}
         isOpen={isOpen}
         branchDropdownWidth={this.state.branchDropdownWidth}
-        foldoutWidth={this.state.toolbarPopupWidth}
-        isFoldoutExpanded={this.state.isToolbarPopupExpanded}
+        foldoutWidth={this.state.branchPopupWidth}
         onDropDownStateChanged={this.onBranchDropdownStateChanged}
         repository={repository}
         repositoryState={selection.state}

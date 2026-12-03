@@ -533,10 +533,12 @@ const defaultSidebarPercent = 30
 const maximumSidebarPercent = 42
 /** The file lists' default width (History, stashes), % of the window. */
 const defaultFileListPercent = 24
-/** The Branches and Submodules popups' width, % of the window. */
-const toolbarPopupPercent = 40
-const expandedToolbarPopupPercent = 70
-const toolbarPopupExpandedKey = 'toolbar-popup-expanded'
+/** The Branches and Submodules popups' default width, % of the window. */
+const defaultToolbarPopupPercent = 40
+/** How narrow those popups can be dragged. */
+const minimumToolbarPopupWidth = 300
+const branchPopupWidthKey = 'branch-popup-width'
+const submodulesPopupWidthKey = 'submodules-popup-width'
 
 // Placeholders until the window's width is known (see
 // getDefaultSidebarWidth and getDefaultFileListWidth).
@@ -840,10 +842,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private blockAICoAuthorCommits: boolean = true
   private autoFitWindowToScreen: boolean = true
   private layoutSizes: ILayoutSizes = DefaultLayoutSizes
-  /** Whether the Branches and Submodules popups are expanded. */
-  private isToolbarPopupExpanded = false
-  /** Those popups' width: a share of the window. */
-  private toolbarPopupWidth = percentOf(toolbarPopupPercent, window.innerWidth)
+  /** The Branches popup's width, dragged by its right edge; null: default. */
+  private branchPopupWidth: number | null = null
+  /** The Submodules popup's width, dragged by its left edge; null: default. */
+  private submodulesPopupWidth: number | null = null
 
   private preferAbsoluteDates: boolean = false
 
@@ -1545,8 +1547,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
       blockAICoAuthorCommits: this.blockAICoAuthorCommits,
       autoFitWindowToScreen: this.autoFitWindowToScreen,
       layoutSizes: this.layoutSizes,
-      isToolbarPopupExpanded: this.isToolbarPopupExpanded,
-      toolbarPopupWidth: this.toolbarPopupWidth,
+      branchPopupWidth: this.getToolbarPopupWidth(this.branchPopupWidth),
+      submodulesPopupWidth: this.getToolbarPopupWidth(
+        this.submodulesPopupWidth
+      ),
       preferAbsoluteDates: this.preferAbsoluteDates,
       updateState: updateStore.state,
       commitMessageGenerationDisclaimerLastSeen:
@@ -2777,7 +2781,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.blockAICoAuthorCommits = getBoolean(blockAICoAuthorCommitsKey, true)
     this.autoFitWindowToScreen = getBoolean(autoFitWindowToScreenKey, true)
     setAutoFitWindowToScreen(this.autoFitWindowToScreen)
-    this.isToolbarPopupExpanded = getBoolean(toolbarPopupExpandedKey, false)
+    this.branchPopupWidth = getNumber(branchPopupWidthKey) ?? null
+    this.submodulesPopupWidth = getNumber(submodulesPopupWidthKey) ?? null
     this.layoutSizes = normalizeLayoutSizes(
       getObject<Partial<ILayoutSizes>>(layoutSizesKey) ?? {}
     )
@@ -3075,12 +3080,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // 220 was determined as the minimum value since it is the smallest width
     // that will still fit the placeholder text in the branch selector textbox
     // of the history tab
-    this.toolbarPopupWidth = percentOf(
-      this.isToolbarPopupExpanded
-        ? expandedToolbarPopupPercent
-        : toolbarPopupPercent,
-      available
-    )
     const maxSidebarWidth = Math.min(
       percentOf(maximumSidebarPercent, available),
       available - Math.max(toolbarButtonsMinWidth, tutorialMinWidth)
@@ -12892,16 +12891,36 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.emitUpdate()
   }
 
+  /** A popup's width: as dragged, or the default share of the window. */
+  private getToolbarPopupWidth(width: number | null) {
+    return Math.max(
+      minimumToolbarPopupWidth,
+      width ?? percentOf(defaultToolbarPopupPercent, window.innerWidth)
+    )
+  }
+
   /**
-   * Expand or collapse the Branches and Submodules popups; they share one
-   * width, kept between launches.
+   * Set the width of the Branches or Submodules popup, as dragged, or null
+   * for the default; each keeps its own, between launches.
    *
    * This shouldn't be called directly. See 'Dispatcher'.
    */
-  public _setToolbarPopupExpanded(expanded: boolean) {
-    this.isToolbarPopupExpanded = expanded
-    setBoolean(toolbarPopupExpandedKey, expanded)
-    this.updateResizableConstraints()
+  public _setToolbarPopupWidth(
+    popup: 'branch' | 'submodules',
+    width: number | null
+  ) {
+    const key =
+      popup === 'branch' ? branchPopupWidthKey : submodulesPopupWidthKey
+    if (popup === 'branch') {
+      this.branchPopupWidth = width
+    } else {
+      this.submodulesPopupWidth = width
+    }
+    if (width === null) {
+      localStorage.removeItem(key)
+    } else {
+      setNumber(key, width)
+    }
     this.emitUpdate()
   }
 
