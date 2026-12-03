@@ -11,6 +11,7 @@ import { showContextualMenu, IMenuItem } from '../../lib/menu-item'
 import { generateWorktreeContextMenuItems } from '../worktrees/worktree-list-item-context-menu'
 import { PopupType } from '../../models/popup'
 import { Resizable } from '../resizable'
+import { PopupResizeHandle } from './popup-resize-handle'
 
 interface IWorktreeDropdownProps {
   readonly dispatcher: Dispatcher
@@ -20,6 +21,8 @@ interface IWorktreeDropdownProps {
   readonly onDropDownStateChanged: (state: DropdownState) => void
   readonly enableFocusTrap: boolean
   readonly worktreeDropdownWidth: IConstrainedValue
+  /** The popup's width, dragged by its right edge. */
+  readonly foldoutWidth: number
   readonly disabled?: boolean
 }
 
@@ -132,18 +135,32 @@ export class WorktreeDropdown extends React.Component<
     const { worktrees } = this.props
 
     return (
-      <WorktreeList
-        worktrees={worktrees}
-        currentWorktree={this.getCurrentWorktree()}
-        onWorktreeClick={this.onWorktreeClick}
-        filterText={this.state.filterText}
-        onFilterTextChanged={this.onFilterTextChanged}
-        canCreateNewWorktree={true}
-        onCreateNewWorktree={this.onCreateNewWorktree}
-        onWorktreeContextMenu={this.onWorktreeContextMenu}
-      />
+      <>
+        <PopupResizeHandle
+          edge="right"
+          minimumWidth={300}
+          onResize={this.onFoldoutResize}
+          onReset={this.onFoldoutReset}
+        />
+        <WorktreeList
+          worktrees={worktrees}
+          currentWorktree={this.getCurrentWorktree()}
+          onWorktreeClick={this.onWorktreeClick}
+          filterText={this.state.filterText}
+          onFilterTextChanged={this.onFilterTextChanged}
+          canCreateNewWorktree={true}
+          onCreateNewWorktree={this.onCreateNewWorktree}
+          onWorktreeContextMenu={this.onWorktreeContextMenu}
+        />
+      </>
     )
   }
+
+  private onFoldoutResize = (width: number) =>
+    this.props.dispatcher.setToolbarPopupWidth('worktree', width)
+
+  private onFoldoutReset = () =>
+    this.props.dispatcher.setToolbarPopupWidth('worktree', null)
 
   private getCurrentWorktree(): WorktreeEntry | null {
     const repoPath = this.props.repository.path
@@ -182,10 +199,10 @@ export class WorktreeDropdown extends React.Component<
         showDisclosureArrow={true}
         enableFocusTrap={enableFocusTrap}
         foldoutStyleOverrides={{
-          width: this.props.worktreeDropdownWidth.value,
-          maxWidth: this.props.worktreeDropdownWidth.max,
-          minWidth: 365,
+          width: this.props.foldoutWidth,
+          minWidth: 0,
         }}
+        keepFoldoutInWindow={true}
       />
     )
 

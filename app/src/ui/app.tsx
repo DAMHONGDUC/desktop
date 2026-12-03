@@ -4129,6 +4129,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         onDropDownStateChanged={this.onWorktreeDropdownStateChanged}
         enableFocusTrap={enableFocusTrap}
         worktreeDropdownWidth={this.state.worktreeDropdownWidth}
+        foldoutWidth={this.state.worktreePopupWidth}
         disabled={
           isAssistedCommitRepositoryLocked(
             selection.state.changesState.assistedCommit
