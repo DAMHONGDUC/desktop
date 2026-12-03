@@ -520,7 +520,7 @@ const RecentRepositoriesKey = 'recently-selected-repositories'
  */
 const RecentRepositoriesLength = 3
 
-const defaultSidebarWidth: number = 320
+const defaultSidebarWidth: number = 350
 const sidebarWidthConfigKey: string = 'sidebar-width'
 
 const defaultCommitSummaryWidth: number = 250
