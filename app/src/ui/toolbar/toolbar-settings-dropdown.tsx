@@ -281,10 +281,7 @@ export class ToolbarSettingsDropdown extends React.Component<
           <span className="toolbar-settings-label">
             {__DARWIN__ ? 'Default Sizes' : 'Default sizes'}
           </span>
-          <Octicon
-            className="toolbar-settings-icon"
-            symbol={octicons.screenNormal}
-          />
+          <Octicon className="toolbar-settings-icon" symbol={octicons.sync} />
         </button>
         <div className="toolbar-settings-hint">
           % of the screen. Applied by Reset Toolbar Layout.
