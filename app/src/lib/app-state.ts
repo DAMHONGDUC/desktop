@@ -346,8 +346,11 @@ export interface IAppState {
   /** The sizes set in the toolbar gear, as percentages. */
   readonly layoutSizes: ILayoutSizes
 
-  /** How narrow the Branches popup gets, in pixels. */
-  readonly branchFoldoutMinWidth: number
+  /** Whether the Branches and Submodules popups are expanded. */
+  readonly isToolbarPopupExpanded: boolean
+
+  /** The width the Branches and Submodules popups share, in pixels. */
+  readonly toolbarPopupWidth: number
 
   /**
    * A map keyed on a user account (GitHub.com or GitHub Enterprise)

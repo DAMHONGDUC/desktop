@@ -4476,9 +4476,14 @@ export class Dispatcher {
     return this.appStore._setAutoFitWindowToScreen(enabled)
   }
 
-  /** Change some of the sizes set in the toolbar gear (percentages). */
+  /** Change the window's size set in the toolbar gear (percentages). */
   public setLayoutSizes(sizes: Partial<ILayoutSizes>) {
     return this.appStore._setLayoutSizes(sizes)
+  }
+
+  /** Expand or collapse the Branches and Submodules popups together. */
+  public setToolbarPopupExpanded(expanded: boolean) {
+    return this.appStore._setToolbarPopupExpanded(expanded)
   }
 
   /** Refuse, or allow, commits naming an AI tool as co-author. */

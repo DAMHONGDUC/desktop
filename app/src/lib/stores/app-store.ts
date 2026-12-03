@@ -527,7 +527,18 @@ const RecentRepositoriesKey = 'recently-selected-repositories'
  */
 const RecentRepositoriesLength = 3
 
-// Placeholders until the sizes set in the toolbar gear load (see
+/** The sidebar's default width, % of the window. */
+const defaultSidebarPercent = 30
+/** How wide the sidebar can be dragged, % of the window. */
+const maximumSidebarPercent = 42
+/** The file lists' default width (History, stashes), % of the window. */
+const defaultFileListPercent = 24
+/** The Branches and Submodules popups' width, % of the window. */
+const toolbarPopupPercent = 40
+const expandedToolbarPopupPercent = 70
+const toolbarPopupExpandedKey = 'toolbar-popup-expanded'
+
+// Placeholders until the window's width is known (see
 // getDefaultSidebarWidth and getDefaultFileListWidth).
 const defaultSidebarWidth: number = 350
 const sidebarWidthConfigKey: string = 'sidebar-width'
@@ -829,11 +840,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private blockAICoAuthorCommits: boolean = true
   private autoFitWindowToScreen: boolean = true
   private layoutSizes: ILayoutSizes = DefaultLayoutSizes
-  /** How narrow the Branches popup gets: a share of the window. */
-  private branchFoldoutMinWidth = percentOf(
-    DefaultLayoutSizes.branchFoldout,
-    window.innerWidth
-  )
+  /** Whether the Branches and Submodules popups are expanded. */
+  private isToolbarPopupExpanded = false
+  /** Those popups' width: a share of the window. */
+  private toolbarPopupWidth = percentOf(toolbarPopupPercent, window.innerWidth)
 
   private preferAbsoluteDates: boolean = false
 
@@ -1535,7 +1545,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
       blockAICoAuthorCommits: this.blockAICoAuthorCommits,
       autoFitWindowToScreen: this.autoFitWindowToScreen,
       layoutSizes: this.layoutSizes,
-      branchFoldoutMinWidth: this.branchFoldoutMinWidth,
+      isToolbarPopupExpanded: this.isToolbarPopupExpanded,
+      toolbarPopupWidth: this.toolbarPopupWidth,
       preferAbsoluteDates: this.preferAbsoluteDates,
       updateState: updateStore.state,
       commitMessageGenerationDisclaimerLastSeen:
@@ -2766,6 +2777,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.blockAICoAuthorCommits = getBoolean(blockAICoAuthorCommitsKey, true)
     this.autoFitWindowToScreen = getBoolean(autoFitWindowToScreenKey, true)
     setAutoFitWindowToScreen(this.autoFitWindowToScreen)
+    this.isToolbarPopupExpanded = getBoolean(toolbarPopupExpandedKey, false)
     this.layoutSizes = normalizeLayoutSizes(
       getObject<Partial<ILayoutSizes>>(layoutSizesKey) ?? {}
     )
@@ -3063,12 +3075,14 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // 220 was determined as the minimum value since it is the smallest width
     // that will still fit the placeholder text in the branch selector textbox
     // of the history tab
-    this.branchFoldoutMinWidth = percentOf(
-      this.layoutSizes.branchFoldout,
+    this.toolbarPopupWidth = percentOf(
+      this.isToolbarPopupExpanded
+        ? expandedToolbarPopupPercent
+        : toolbarPopupPercent,
       available
     )
     const maxSidebarWidth = Math.min(
-      percentOf(this.layoutSizes.sidebarMax, available),
+      percentOf(maximumSidebarPercent, available),
       available - Math.max(toolbarButtonsMinWidth, tutorialMinWidth)
     )
     this.sidebarWidth = constrain(this.sidebarWidth, 220, maxSidebarWidth)
@@ -7743,7 +7757,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   public _resetToolbarLayout(total = window.innerWidth): Promise<void> {
     const showWorktree = this.isWorktreeDropdownVisible()
 
-    const sidebar = percentOf(this.layoutSizes.sidebar, total)
+    const sidebar = this.getDefaultSidebarWidth(total)
     // Push/pull and Submodules share their room equally; Submodules fills
     // what's left, so it ends up the same width.
     const sharing = this.showSubmodulesButton ? 2 : 1
@@ -12854,18 +12868,17 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
   /** The sidebar's default width, a share of the window. */
   private getDefaultSidebarWidth(total = window.innerWidth) {
-    return percentOf(this.layoutSizes.sidebar, total)
+    return percentOf(defaultSidebarPercent, total)
   }
 
   /** The file lists' default width, a share of the window. */
   private getDefaultFileListWidth() {
-    return percentOf(this.layoutSizes.fileList, window.innerWidth)
+    return percentOf(defaultFileListPercent, window.innerWidth)
   }
 
   /**
-   * Change some of the sizes set in the toolbar gear. They're kept, and the
-   * window's own is sent to the main process for its next fit; the panes
-   * take theirs the next time they're laid out afresh.
+   * Change the window's size set in the toolbar gear. It's kept, and sent
+   * to the main process for the window's next fit.
    *
    * This shouldn't be called directly. See 'Dispatcher'.
    */
@@ -12876,6 +12889,18 @@ export class AppStore extends TypedBaseStore<IAppState> {
       this.layoutSizes.windowWidth,
       this.layoutSizes.windowHeight
     )
+    this.emitUpdate()
+  }
+
+  /**
+   * Expand or collapse the Branches and Submodules popups; they share one
+   * width, kept between launches.
+   *
+   * This shouldn't be called directly. See 'Dispatcher'.
+   */
+  public _setToolbarPopupExpanded(expanded: boolean) {
+    this.isToolbarPopupExpanded = expanded
+    setBoolean(toolbarPopupExpandedKey, expanded)
     this.updateResizableConstraints()
     this.emitUpdate()
   }

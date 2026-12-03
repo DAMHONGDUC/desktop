@@ -283,8 +283,7 @@ export class ToolbarSettingsDropdown extends React.Component<
           <Octicon className="toolbar-settings-icon" symbol={octicons.undo} />
         </button>
         <div className="toolbar-settings-hint">
-          Window: % of the screen. The rest: % of the window. Applied by Reset
-          Toolbar Layout.
+          % of the screen. Applied by Reset Toolbar Layout.
         </div>
       </div>
     )
