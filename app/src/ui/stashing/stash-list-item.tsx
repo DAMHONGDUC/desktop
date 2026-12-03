@@ -19,6 +19,8 @@ export function getStashTitle(entry: IStashListEntry) {
 
 interface IStashListItemProps {
   readonly entry: IStashListEntry
+  /** Whether its changes are the ones shown beside the list. */
+  readonly selected: boolean
   /** While another stash action runs, every action is off. */
   readonly disabled: boolean
   readonly onView: (entry: IStashListEntry) => void
@@ -36,7 +38,7 @@ interface IStashListItemState {
 }
 
 /**
- * A stash in the toolbar's Stashes foldout: click to see its changes, with
+ * A stash in the sidebar's Stashes tab: click to see its changes, with
  * buttons to apply, pop, rename and drop it (also on right click).
  */
 export class StashListItem extends React.Component<
@@ -196,6 +198,7 @@ export class StashListItem extends React.Component<
       <li
         className={classNames('stash-item', {
           confirming: this.state.confirmingDrop,
+          selected: this.props.selected,
         })}
         onContextMenu={this.onContextMenu}
       >

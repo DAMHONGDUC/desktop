@@ -1,30 +1,9 @@
-// The toolbar's Stashes button and its foldout (stashes-dropdown.tsx).
-.stashes-button {
-  // Fills its Resizable, sized in AppStore.updateResizableConstraints.
-  width: 100%;
-
-  // With no Submodules button after it, it fills what the toolbar has
-  // left, and gives it up first (the title ellipsized) as the window narrows.
-  &.fill {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-  }
-
-  .toolbar-button.stashes-toolbar-button {
-    width: 100%;
-
-    .title,
-    .description {
-      @include ellipsis;
-    }
-  }
-}
-
-.stashes-foldout {
+// The sidebar's Stashes tab (stashing/stashes-sidebar.tsx).
+.stashes-sidebar {
   display: flex;
   flex-direction: column;
-  max-height: 60vh;
+  flex: 1;
+  min-height: 0;
 
   .stash-create {
     display: flex;
@@ -69,6 +48,10 @@
     &:hover,
     &:focus-within {
       background-color: var(--box-hover-background-color);
+    }
+
+    &.selected {
+      background-color: var(--box-selected-background-color);
     }
 
     .stash-open {
@@ -142,4 +125,14 @@
       color: var(--status-error-color);
     }
   }
+}
+
+// Beside the Stashes tab before a stash is picked.
+.stashes-placeholder {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-double);
+  color: var(--text-secondary-color);
 }
