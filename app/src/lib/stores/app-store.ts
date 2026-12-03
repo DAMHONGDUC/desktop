@@ -543,11 +543,6 @@ const pushPullButtonWidthConfigKey: string = 'push-pull-button-width'
 
 /** The least room the Submodules button keeps; it fills what's left. */
 const minimumSubmodulesButtonWidth: number = 230
-/** As wide as push/pull and the Submodules button by default. */
-const defaultStashesButtonWidth: number = defaultPushPullButtonWidth
-/** As narrow as the Stashes button goes: its icon and a short count. */
-const minimumStashesButtonWidth: number = 110
-const stashesButtonWidthConfigKey: string = 'stashes-button-width'
 /** The icon-only Reset Layout button at the toolbar's end. */
 /** How long toolbar widths take to glide to a reset layout's values. */
 const layoutAnimationMs = 320
@@ -721,7 +716,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private branchDropdownWidth = constrain(defaultBranchDropdownWidth)
   private worktreeDropdownWidth = constrain(defaultWorktreeDropdownWidth)
   private pushPullButtonWidth = constrain(defaultPushPullButtonWidth)
-  private stashesButtonWidth = constrain(defaultStashesButtonWidth)
   /** Whether the toolbar shows the Submodules button (set by the button). */
   private showSubmodulesButton = false
 
@@ -1457,8 +1451,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       branchDropdownWidth: this.branchDropdownWidth,
       worktreeDropdownWidth: this.worktreeDropdownWidth,
       pushPullButtonWidth: this.pushPullButtonWidth,
-      stashesButtonWidth: this.stashesButtonWidth,
-      isSubmodulesButtonShown: this.showSubmodulesButton,
       commitSummaryWidth: this.commitSummaryWidth,
       stashedFilesWidth: this.stashedFilesWidth,
       pullRequestFilesListWidth: this.pullRequestFileListWidth,
@@ -2778,9 +2770,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.pushPullButtonWidth = constrain(
       getNumber(pushPullButtonWidthConfigKey, defaultPushPullButtonWidth)
     )
-    this.stashesButtonWidth = constrain(
-      getNumber(stashesButtonWidthConfigKey, defaultStashesButtonWidth)
-    )
 
     this.updateResizableConstraints()
     // TODO: Initiliaze here for now... maybe move to dialog mounting
@@ -3027,7 +3016,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       defaultBranchDropdownWidth +
       (showWorktreeDropdown ? defaultWorktreeDropdownWidth : 0) +
       submodulesReserve +
-      defaultStashesButtonWidth +
       resetToolbarLayoutButtonWidth
     const numButtons =
       3 + (showWorktreeDropdown ? 1 : 0) + (this.showSubmodulesButton ? 1 : 0)
@@ -3079,7 +3067,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       available -
       defaultBranchDropdownWidth -
       defaultPushPullButtonWidth -
-      defaultStashesButtonWidth -
       submodulesReserve
     this.worktreeDropdownWidth = constrain(
       this.worktreeDropdownWidth,
@@ -3091,7 +3078,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       available -
       (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0) -
       defaultPushPullButtonWidth -
-      defaultStashesButtonWidth -
       submodulesReserve
     const minimumBranchDropdownWidth =
       defaultBranchDropdownWidth > available / numButtons
@@ -3107,7 +3093,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       available -
       clamp(this.branchDropdownWidth) -
       (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0) -
-      defaultStashesButtonWidth -
       submodulesReserve
     const minimumPushPullToolBarWidth =
       defaultPushPullButtonWidth > available / numButtons
@@ -3117,19 +3102,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       this.pushPullButtonWidth,
       minimumPushPullToolBarWidth,
       pushPullButtonMaxWidth
-    )
-
-    // The Stashes button comes after push/pull, before Submodules.
-    const stashesButtonMaxWidth =
-      available -
-      clamp(this.branchDropdownWidth) -
-      (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0) -
-      clamp(this.pushPullButtonWidth) -
-      submodulesReserve
-    this.stashesButtonWidth = constrain(
-      this.stashesButtonWidth,
-      Math.min(minimumStashesButtonWidth, available / numButtons),
-      stashesButtonMaxWidth
     )
   }
 
@@ -7705,19 +7677,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
     return Promise.resolve()
   }
 
-  public _setStashesButtonWidth(width: number): Promise<void> {
-    this.stashesButtonWidth = { ...this.stashesButtonWidth, value: width }
-    setNumber(stashesButtonWidthConfigKey, width)
-    this.updateResizableConstraints()
-    this.emitUpdate()
-
-    return Promise.resolve()
-  }
-
   /**
    * Lay the toolbar out afresh for the window's width: the sidebar at about
    * a fifth of the window, worktree at its default, the branch button given
-   * room (branch names run long) up to a cap, and push/pull, Stashes and
+   * room (branch names run long) up to a cap, and push/pull and
    * Submodules sharing the rest equally. The widths are saved, as a drag
    * would save them.
    */
@@ -7727,9 +7690,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const sidebar = Math.round(
       Math.min(320, Math.max(defaultSidebarWidth, total * 0.22))
     )
-    // Push/pull, Stashes and Submodules share their room equally; the last
-    // of them fills what's left, so it ends up the same width.
-    const sharing = this.showSubmodulesButton ? 3 : 2
+    // Push/pull and Submodules share their room equally; Submodules fills
+    // what's left, so it ends up the same width.
+    const sharing = this.showSubmodulesButton ? 2 : 1
     const room =
       total -
       sidebar -
@@ -7750,7 +7713,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       [sidebarWidthConfigKey, sidebar],
       [branchDropdownWidthConfigKey, branch],
       [pushPullButtonWidthConfigKey, shared],
-      [stashesButtonWidthConfigKey, shared],
       [worktreeDropdownWidthConfigKey, defaultWorktreeDropdownWidth],
     ]
     for (const [key, width] of widths) {
@@ -7760,7 +7722,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.sidebarWidth = { ...this.sidebarWidth, value: sidebar }
     this.branchDropdownWidth = { ...this.branchDropdownWidth, value: branch }
     this.pushPullButtonWidth = { ...this.pushPullButtonWidth, value: shared }
-    this.stashesButtonWidth = { ...this.stashesButtonWidth, value: shared }
     this.worktreeDropdownWidth = {
       ...this.worktreeDropdownWidth,
       value: defaultWorktreeDropdownWidth,
@@ -7800,18 +7761,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
         layoutAnimationMs + 100
       )
     }
-  }
-
-  public _resetStashesButtonWidth(): Promise<void> {
-    this.stashesButtonWidth = {
-      ...this.stashesButtonWidth,
-      value: defaultStashesButtonWidth,
-    }
-    localStorage.removeItem(stashesButtonWidthConfigKey)
-    this.updateResizableConstraints()
-    this.emitUpdate()
-
-    return Promise.resolve()
   }
 
   public _setSubmodulesButtonVisible(visible: boolean): Promise<void> {

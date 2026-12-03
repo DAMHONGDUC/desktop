@@ -1197,16 +1197,6 @@ export class Dispatcher {
     return this.appStore._resetPushPullButtonWidth()
   }
 
-  /** Set the width of the toolbar's Stashes button. */
-  public setStashesButtonWidth(width: number): Promise<void> {
-    return this.appStore._setStashesButtonWidth(width)
-  }
-
-  /** Reset the width of the toolbar's Stashes button to its default. */
-  public resetStashesButtonWidth(): Promise<void> {
-    return this.appStore._resetStashesButtonWidth()
-  }
-
   /**
    * Tell the app whether the toolbar shows the Submodules button, so the
    * toolbar buttons' widths make room for it.
