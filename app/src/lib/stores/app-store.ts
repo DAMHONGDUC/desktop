@@ -520,7 +520,7 @@ const RecentRepositoriesKey = 'recently-selected-repositories'
  */
 const RecentRepositoriesLength = 3
 
-const defaultSidebarWidth: number = 250
+const defaultSidebarWidth: number = 320
 const sidebarWidthConfigKey: string = 'sidebar-width'
 
 const defaultCommitSummaryWidth: number = 250
@@ -7704,8 +7704,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   /**
-   * Lay the toolbar out afresh for the window's width: the sidebar at about
-   * a fifth of the window, worktree at its default, the branch button given
+   * Lay the toolbar out afresh for the window's width: the sidebar at its
+   * default width, worktree at its default, the branch button given
    * room (branch names run long) up to a cap, and push/pull and
    * Submodules sharing the rest equally. The widths are saved, as a drag
    * would save them.
@@ -7713,9 +7713,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   public _resetToolbarLayout(total = window.innerWidth): Promise<void> {
     const showWorktree = this.isWorktreeDropdownVisible()
 
-    const sidebar = Math.round(
-      Math.min(320, Math.max(defaultSidebarWidth, total * 0.22))
-    )
+    const sidebar = defaultSidebarWidth
     // Push/pull and Submodules share their room equally; Submodules fills
     // what's left, so it ends up the same width.
     const sharing = this.showSubmodulesButton ? 2 : 1
