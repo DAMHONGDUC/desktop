@@ -186,7 +186,7 @@ export class SubmodulesDropdown extends React.Component<
       width: this.props.foldoutWidth,
     }
 
-    // The button fills the rest of the toolbar (see
+    // The button is only as wide as its text (see
     // _submodules-dropdown.scss).
     return (
       <ToolbarDropdown

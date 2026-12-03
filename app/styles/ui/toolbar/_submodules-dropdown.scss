@@ -1,14 +1,15 @@
 // The toolbar's Submodules button and its foldout (submodules-dropdown.tsx).
 .submodules-button {
-  // The last button: it fills whatever the toolbar has left, and gives it
-  // up first (the summary ellipsized) when the window narrows.
-  flex: 1 1 0;
+  // Only as wide as its text; it gives that up first (the summary
+  // ellipsized) when the window narrows.
+  flex: 0 1 auto;
   min-width: 0;
   display: flex;
 }
 
 .submodules-button .toolbar-button.submodules-toolbar-button {
-  width: 100%;
+  width: auto;
+  min-width: 0;
 
   .title,
   .description {
