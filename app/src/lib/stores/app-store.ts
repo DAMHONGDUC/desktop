@@ -548,6 +548,8 @@ const minimumSubmodulesButtonWidth: number = 230
 const layoutAnimationMs = 320
 
 const resetToolbarLayoutButtonWidth: number = 40
+/** How narrow a toolbar button gets as the sidebar widens beside it. */
+const minimumSqueezedToolbarButtonWidth: number = 110
 /** How wide a reset makes the branch button at most; the rest goes last. */
 const maximumResetBranchDropdownWidth: number = 360
 
@@ -3011,14 +3013,13 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const submodulesReserve = this.showSubmodulesButton
       ? minimumSubmodulesButtonWidth
       : 0
-    const toolbarButtonsMinWidth =
-      defaultPushPullButtonWidth +
-      defaultBranchDropdownWidth +
-      (showWorktreeDropdown ? defaultWorktreeDropdownWidth : 0) +
-      submodulesReserve +
-      resetToolbarLayoutButtonWidth
     const numButtons =
       3 + (showWorktreeDropdown ? 1 : 0) + (this.showSubmodulesButton ? 1 : 0)
+    // The sidebar may widen until the buttons beside it are down to their
+    // icon and a few letters; the buttons shrink to fit what's left.
+    const toolbarButtonsMinWidth =
+      (numButtons - 1) * minimumSqueezedToolbarButtonWidth +
+      resetToolbarLayoutButtonWidth
 
     // Start with all the available width
     let available = window.innerWidth
