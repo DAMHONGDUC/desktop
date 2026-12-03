@@ -154,22 +154,22 @@ export class StashListItem extends React.Component<
     return (
       <span className="stash-actions">
         <Button
-          className="stash-action"
+          className="stash-text-action"
+          size="small"
           onClick={this.onApply}
           disabled={disabled}
           tooltip="Apply, keeping the stash"
-          ariaLabel="Apply"
         >
-          <Octicon symbol={octicons.copy} />
+          Apply
         </Button>
         <Button
-          className="stash-action"
+          className="stash-text-action"
+          size="small"
           onClick={this.onPop}
           disabled={disabled}
           tooltip="Pop: apply, then drop the stash"
-          ariaLabel="Pop"
         >
-          <Octicon symbol={octicons.download} />
+          Pop
         </Button>
         <Button
           className="stash-action"
