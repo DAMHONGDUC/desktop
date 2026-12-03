@@ -40,18 +40,46 @@
       font-variant-numeric: tabular-nums;
     }
 
-    // Nothing to pull or push: dimmed, still showing its 0.
-    &:has(> button:disabled) > button {
-      opacity: 0.4;
+    // Commits waiting: the cell lights up in the accent color, the count a
+    // solid pill, so it stands out from one with nothing to do.
+    --push-pull-accent: var(--button-background);
+
+    &:has(> button:not([aria-disabled='true'])) > button {
+      background-color: color-mix(in srgb, var(--push-pull-accent) 16%, transparent);
+      color: var(--toolbar-button-hover-color);
+
+      .icon {
+        color: var(--push-pull-accent);
+      }
+
+      .title {
+        min-width: 18px;
+        padding: 0 6px;
+        border-radius: 9px;
+        line-height: 18px;
+        text-align: center;
+        background-color: var(--push-pull-accent);
+        color: var(--button-text-color);
+      }
+
+      .description {
+        color: var(--toolbar-button-hover-color);
+      }
+
+      &:hover {
+        background-color: color-mix(in srgb, var(--push-pull-accent) 28%, transparent);
+      }
     }
 
-    // Push once the branch has diverged or been rebased: a force push.
+    // Nothing to pull or push: faded, still showing its 0.
+    &:has(> button[aria-disabled='true']) > button {
+      opacity: 0.35;
+    }
+
+    // Push once the branch has diverged or been rebased: a force push, in
+    // orange.
     &.force-push {
-      .title,
-      .description,
-      .icon {
-        color: var(--warning-badge-icon-color);
-      }
+      --push-pull-accent: var(--warning-badge-icon-color);
     }
   }
 
