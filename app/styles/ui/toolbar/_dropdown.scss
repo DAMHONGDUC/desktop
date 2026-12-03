@@ -40,37 +40,28 @@
   }
 }
 
-// The expand / collapse button in the top-right corner of the Branches and
-// Submodules popups (popup-size-toggle.tsx). The foldout is its containing
-// block; each popup leaves room for it at the right of its top row.
-#foldout-container .popup-size-toggle {
+// The draggable edge of the Branches and Submodules popups
+// (popup-resize-handle.tsx), on the foldout itself: the Branches popup's
+// right edge, the Submodules popup's left one.
+#foldout-container .popup-resize-handle {
   position: absolute;
-  top: 3px;
-  right: var(--spacing-half);
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--text-secondary-color);
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 6px;
+  cursor: col-resize;
 
-  &:hover {
-    color: var(--text-color);
-    background-color: var(--box-hover-background-color);
+  &.right {
+    right: -3px;
   }
-}
 
-// The Branches popup's tab bar ends short of the toggle.
-#foldout-container .branches-container > .tab-bar {
-  padding-right: 32px;
-}
+  &.left {
+    left: -3px;
+  }
 
-// Without tabs (a repository not on GitHub), its filter row does instead.
-#foldout-container .branches-container:not(:has(> .tab-bar)) .filter-field-row {
-  padding-right: 36px;
+  &:hover,
+  &:active {
+    background-color: var(--focus-color);
+    opacity: 0.6;
+  }
 }
