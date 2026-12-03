@@ -8,30 +8,17 @@ import { FetchType } from '../../models/fetch'
 import { Resizable } from '../resizable'
 
 import { Dispatcher } from '../dispatcher'
-import {
-  Octicon,
-  OcticonSymbol,
-  OcticonSymbolVariant,
-  syncClockwise,
-} from '../octicons'
+import { OcticonSymbolVariant, syncClockwise } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { RelativeTime } from '../relative-time'
 
 import { ToolbarButton, ToolbarButtonStyle } from './button'
 import classNames from 'classnames'
-import {
-  DropdownState,
-  IToolbarDropdownProps,
-  ToolbarDropdown,
-  ToolbarDropdownStyle,
-} from './dropdown'
+import { DropdownState } from './dropdown'
 import { FoldoutType, IConstrainedValue } from '../../lib/app-state'
 import { ForcePushBranchState } from '../../lib/rebase'
-import { PushPullButtonDropDown } from './push-pull-button-dropdown'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 import { formatCompactNumber } from '../../lib/format-number'
-
-export const DropdownItemClassName = 'push-pull-dropdown-item'
 
 interface IPushPullButtonProps {
   /**
@@ -117,44 +104,9 @@ interface IPushPullButtonState {
   readonly actionInProgress: ActionInProgress | null
 }
 
-export enum DropdownItemType {
-  Fetch = 'fetch',
-  ForcePush = 'force-push',
-}
-
-export type DropdownItem = {
-  readonly title: string
-  readonly description: string | JSX.Element
-  readonly action: () => void
-  readonly icon: OcticonSymbol
-}
-
-function renderAheadBehind(aheadBehind: IAheadBehind, numTagsToPush: number) {
-  const { ahead, behind } = aheadBehind
-  if (ahead === 0 && behind === 0 && numTagsToPush === 0) {
-    return null
-  }
-
-  const content = new Array<JSX.Element>()
-  if (ahead > 0 || numTagsToPush > 0) {
-    content.push(
-      <span key="ahead">
-        {formatCompactNumber(ahead + numTagsToPush)}
-        <Octicon symbol={octicons.arrowUp} />
-      </span>
-    )
-  }
-
-  if (behind > 0) {
-    content.push(
-      <span key="behind">
-        {formatCompactNumber(behind)}
-        <Octicon symbol={octicons.arrowDown} />
-      </span>
-    )
-  }
-
-  return <div className="ahead-behind">{content}</div>
+/** "1 commit", "3 commits". */
+function countOf(n: number, noun: string) {
+  return `${formatCompactNumber(n)} ${noun}${n === 1 ? '' : 's'}`
 }
 
 function renderLastFetched(lastFetched: Date | null): JSX.Element | string {
@@ -251,22 +203,6 @@ export class PushPullButton extends React.Component<
     }
   }
 
-  /** The common props for all dropdown states */
-  private defaultDropdownProps(): Omit<
-    IToolbarDropdownProps,
-    'dropdownContentRenderer'
-  > {
-    return {
-      buttonClassName: 'push-pull-button',
-      style: ToolbarButtonStyle.Subtitle,
-      dropdownStyle: ToolbarDropdownStyle.MultiOption,
-      ariaLabel: 'Push, pull, fetch options',
-      dropdownState: this.props.isDropdownOpen ? 'open' : 'closed',
-      enableFocusTrap: this.props.enableFocusTrap,
-      onDropdownStateChanged: this.props.onDropdownStateChanged,
-    }
-  }
-
   private closeDropdown() {
     this.props.dispatcher.closeFoldout(FoldoutType.PushPull)
   }
@@ -274,45 +210,6 @@ export class PushPullButton extends React.Component<
   private push = () => {
     this.closeDropdown()
     this.props.dispatcher.push(this.props.repository)
-  }
-
-  /**
-   * The dropdown focus trap has logic to set the document.ActiveElement to the
-   * html element (in this case the dropdown button) that was clicked to
-   * activate the focus trap. It also has a returnFocusOnDeactivate prop that is
-   * true by default, but can be set to false to prevent this behavior.
-   *
-   * In the case of force push that opens a confirm dialog, we want to set the
-   * focus to the aria live container and therefore we set
-   * returnFocusOnDeactivate to false. We also provided the onDeactivate
-   * callback of the focus trap to set that focus. See more details in
-   * setScreenReaderStateMessageFocus()
-   *
-   * @returns true - (default behavior) if not force push, or if force and confirmation is off
-   * @returns false -if force push and confirmation is on, so we can manage focus ourselves
-   * */
-  private returnFocusOnDeactivate = () => {
-    const isForcePushOptionAvailable =
-      this.props.forcePushBranchState !== ForcePushBranchState.NotAvailable
-
-    return (
-      !isForcePushOptionAvailable || !this.props.askForConfirmationOnForcePush
-    )
-  }
-
-  /**
-   * In the case of force push that opens a confirm dialog, we want to set the
-   * focus to the aria live container and we do so on the onDeactivate callback
-   * of the focus trap to set that focus. Additionally, we set
-   * returnFocusOnDeactivate to false to prevent the dropdowns focus traps
-   * default focus management.  See more details in
-   * setScreenReaderStateMessageFocus()*/
-  private onDropdownFocusTrapDeactivate = () => {
-    if (this.returnFocusOnDeactivate()) {
-      return
-    }
-
-    this.setScreenReaderStateMessageFocus()
   }
 
   /**
@@ -381,24 +278,6 @@ export class PushPullButton extends React.Component<
    */
   private onReset = () => {
     this.props.dispatcher.resetPushPullButtonWidth()
-  }
-
-  private getDropdownContentRenderer(
-    itemTypes: ReadonlyArray<DropdownItemType>
-  ) {
-    return () => {
-      return (
-        <PushPullButtonDropDown
-          itemTypes={itemTypes}
-          remoteName={this.props.remoteName}
-          fetch={this.fetch}
-          forcePushWithLease={this.forcePushWithLease}
-          askForConfirmationOnForcePush={
-            this.props.askForConfirmationOnForcePush
-          }
-        />
-      )
-    }
   }
 
   public render() {
@@ -472,40 +351,13 @@ export class PushPullButton extends React.Component<
       )
     }
 
-    const { ahead, behind } = aheadBehind
-
-    if (ahead === 0 && behind === 0 && numTagsToPush === 0) {
-      return this.fetchButton(remoteName, lastFetched, this.fetch)
-    }
-
-    if (forcePushBranchState === ForcePushBranchState.Recommended) {
-      return this.forcePushButton(
-        remoteName,
-        aheadBehind,
-        numTagsToPush,
-        lastFetched,
-        this.forcePushWithLease
-      )
-    }
-
-    if (behind > 0) {
-      return this.pullButton(
-        remoteName,
-        aheadBehind,
-        numTagsToPush,
-        lastFetched,
-        pullWithRebase || false,
-        forcePushBranchState,
-        this.pull
-      )
-    }
-
-    return this.pushButton(
+    return this.syncButtons(
       remoteName,
       aheadBehind,
       numTagsToPush,
       lastFetched,
-      this.push
+      pullWithRebase || false,
+      forcePushBranchState
     )
   }
 
@@ -563,25 +415,18 @@ export class PushPullButton extends React.Component<
       ? 'Publish this branch to GitHub'
       : 'Publish this branch to the remote'
 
-    const className = classNames(
-      this.defaultDropdownProps().className,
-      'nudge-arrow',
-      {
-        'nudge-arrow-up': shouldNudge,
-      }
-    )
+    const className = classNames('push-pull-button', 'nudge-arrow', {
+      'nudge-arrow-up': shouldNudge,
+    })
 
     return (
-      <ToolbarDropdown
-        {...this.defaultDropdownProps()}
+      <ToolbarButton
+        {...this.defaultButtonProps()}
         title="Publish branch"
         description={description}
         icon={octicons.upload}
         onClick={onClick}
         className={className}
-        dropdownContentRenderer={this.getDropdownContentRenderer([
-          DropdownItemType.Fetch,
-        ])}
       />
     )
   }
@@ -603,86 +448,79 @@ export class PushPullButton extends React.Component<
     )
   }
 
-  private pullButton(
+  /**
+   * Fetch, with Pull and Push beside it: each its own button, the commits it
+   * would bring in or send out on it, off when there are none. Once the
+   * branch has diverged (or been rebased), Push force pushes, in orange,
+   * asking first if the user wants that.
+   */
+  private syncButtons(
     remoteName: string,
     aheadBehind: IAheadBehind,
     numTagsToPush: number,
     lastFetched: Date | null,
     pullWithRebase: boolean,
-    forcePushBranchState: ForcePushBranchState,
-    onClick: () => void
+    forcePushBranchState: ForcePushBranchState
   ) {
-    const title = pullWithRebase
-      ? `Pull ${remoteName} with rebase`
-      : `Pull ${remoteName}`
+    const { ahead, behind } = aheadBehind
+    const toPush = ahead + numTagsToPush
+    const forcePush =
+      forcePushBranchState === ForcePushBranchState.Recommended ||
+      (forcePushBranchState === ForcePushBranchState.Available &&
+        ahead > 0 &&
+        behind > 0)
 
-    const dropdownItemTypes = [DropdownItemType.Fetch]
+    const pullTooltip =
+      behind === 0
+        ? `Nothing to pull from ${remoteName}`
+        : `Pull ${countOf(behind, 'commit')} from ${remoteName}` +
+          (pullWithRebase ? ' with rebase' : '')
 
-    if (forcePushBranchState !== ForcePushBranchState.NotAvailable) {
-      dropdownItemTypes.push(DropdownItemType.ForcePush)
-    }
+    const pushing = [
+      ...(ahead > 0 ? [countOf(ahead, 'commit')] : []),
+      ...(numTagsToPush > 0 ? [countOf(numTagsToPush, 'tag')] : []),
+    ].join(' and ')
+    const pushTooltip = forcePush
+      ? `Force push ${pushing || 'this branch'} to ${remoteName}`
+      : toPush === 0
+      ? `Nothing to push to ${remoteName}`
+      : `Push ${pushing} to ${remoteName}`
 
     return (
-      <ToolbarDropdown
-        {...this.defaultDropdownProps()}
-        title={title}
-        description={renderLastFetched(lastFetched)}
-        icon={octicons.arrowDown}
-        onClick={onClick}
-        dropdownContentRenderer={this.getDropdownContentRenderer(
-          dropdownItemTypes
-        )}
-        returnFocusOnDeactivate={this.returnFocusOnDeactivate()}
-        onDropdownFocusTrapDeactivate={this.onDropdownFocusTrapDeactivate}
-      >
-        {renderAheadBehind(aheadBehind, numTagsToPush)}
-      </ToolbarDropdown>
-    )
-  }
-
-  private pushButton(
-    remoteName: string,
-    aheadBehind: IAheadBehind,
-    numTagsToPush: number,
-    lastFetched: Date | null,
-    onClick: () => void
-  ) {
-    return (
-      <ToolbarDropdown
-        {...this.defaultDropdownProps()}
-        title={`Push ${remoteName}`}
-        description={renderLastFetched(lastFetched)}
-        icon={octicons.arrowUp}
-        onClick={onClick}
-        dropdownContentRenderer={this.getDropdownContentRenderer([
-          DropdownItemType.Fetch,
-        ])}
-      >
-        {renderAheadBehind(aheadBehind, numTagsToPush)}
-      </ToolbarDropdown>
-    )
-  }
-
-  private forcePushButton(
-    remoteName: string,
-    aheadBehind: IAheadBehind,
-    numTagsToPush: number,
-    lastFetched: Date | null,
-    onClick: () => void
-  ) {
-    return (
-      <ToolbarDropdown
-        {...this.defaultDropdownProps()}
-        title={`Force push ${remoteName}`}
-        description={renderLastFetched(lastFetched)}
-        icon={forcePushIcon}
-        onClick={onClick}
-        dropdownContentRenderer={this.getDropdownContentRenderer([
-          DropdownItemType.Fetch,
-        ])}
-      >
-        {renderAheadBehind(aheadBehind, numTagsToPush)}
-      </ToolbarDropdown>
+      <div className="push-pull-group">
+        <ToolbarButton
+          {...this.defaultButtonProps()}
+          className="push-pull-button push-pull-fetch"
+          title={`Fetch ${remoteName}`}
+          description={renderLastFetched(lastFetched)}
+          icon={syncClockwise}
+          onClick={this.fetch}
+        />
+        <ToolbarButton
+          className="push-pull-action"
+          style={ToolbarButtonStyle.Subtitle}
+          title={formatCompactNumber(behind)}
+          description="Pull"
+          icon={octicons.arrowDown}
+          tooltip={pullTooltip}
+          ariaLabel={pullTooltip}
+          disabled={behind === 0}
+          onClick={this.pull}
+        />
+        <ToolbarButton
+          className={classNames('push-pull-action', {
+            'force-push': forcePush,
+          })}
+          style={ToolbarButtonStyle.Subtitle}
+          title={formatCompactNumber(toPush)}
+          description={forcePush ? 'Force' : 'Push'}
+          icon={forcePush ? forcePushIcon : octicons.arrowUp}
+          tooltip={pushTooltip}
+          ariaLabel={pushTooltip}
+          disabled={toPush === 0 && !forcePush}
+          onClick={forcePush ? this.forcePushWithLease : this.push}
+        />
+      </div>
     )
   }
 }
