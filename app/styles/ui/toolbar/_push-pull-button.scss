@@ -12,6 +12,25 @@
     min-width: 0;
   }
 
+  // One section: inside it, a short faint line between Fetch, Pull and
+  // Push rather than the full-height border between toolbar buttons, which
+  // only the last keeps, against the next button.
+  > .toolbar-button:not(:last-child) > button {
+    border-right: none;
+  }
+
+  > .toolbar-button + .toolbar-button::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 30%;
+    bottom: 30%;
+    z-index: 1;
+    width: 1px;
+    background-color: var(--box-border-color);
+    pointer-events: none;
+  }
+
   // Pull and Push: a fixed, narrow cell each, the arrow beside the count of
   // commits waiting and the action's name under it.
   .toolbar-button.push-pull-action {
