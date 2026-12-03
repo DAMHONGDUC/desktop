@@ -6,8 +6,10 @@
   flex-direction: column;
   width: 100%;
 
+  // No line of its own above the tabs: the foldout's top border (see
+  // _foldout.scss) already divides them from the toolbar.
   & > .tab-bar {
-    border-top: var(--base-border);
+    border-top: none;
   }
 
   .branches-list {
